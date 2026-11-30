@@ -902,3 +902,133 @@ font-family: Arial, sans-serif;
   }
 }
 
+
+/* =========================================
+   SPIFfo NATIONAL PARK — 1993 AGING EFFECT
+   ========================================= */
+
+/* Старый бумажный фон */
+
+body {
+  background-color: #e9e2cf;
+  background-image:
+    radial-gradient(
+      ellipse at 15% 20%,
+      rgba(130, 105, 65, 0.055),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 85% 75%,
+      rgba(120, 95, 55, 0.045),
+      transparent 50%
+    );
+}
+
+/* Лёгкая зернистость поверх всего сайта */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+
+  background-image:
+    radial-gradient(rgba(55, 43, 25, 0.22) 0.5px, transparent 0.8px),
+    radial-gradient(rgba(255, 255, 235, 0.35) 0.5px, transparent 0.8px);
+
+  background-size: 4px 4px, 7px 7px;
+  background-position: 0 0, 2px 3px;
+
+  opacity: 0.13;
+  mix-blend-mode: multiply;
+}
+
+/* Едва заметные линии старого монитора */
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9997;
+  pointer-events: none;
+
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(30, 30, 20, 0.025) 0px,
+      rgba(30, 30, 20, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+
+  opacity: 0.35;
+}
+
+/* Фотографии: немного выцветшие, словно старые снимки */
+
+.hero-image,
+.place-card > img,
+.news-card > img,
+.forest-strip > img {
+  filter:
+    sepia(0.13)
+    saturate(0.83)
+    contrast(0.94)
+    brightness(0.97);
+}
+
+/* Бумажные карточки */
+
+.quick-card,
+.place-card,
+.welcome-card,
+.animal-card,
+.news-card {
+  box-shadow:
+    0 1px 2px rgba(58, 47, 29, 0.06),
+    inset 0 0 18px rgba(135, 111, 69, 0.035);
+}
+
+/* Чуть более грубые границы */
+
+.quick-card,
+.place-card,
+.welcome-card,
+.animal-card,
+.news-card {
+  border-color: #cfc4aa;
+}
+
+/* Кнопки — меньше современного минимализма */
+
+.primary-button,
+.staff-button {
+  border: 1px solid #b7ad94;
+  box-shadow:
+    inset 1px 1px rgba(255, 255, 245, 0.65),
+    inset -1px -1px rgba(90, 75, 50, 0.12);
+}
+
+.primary-button:hover,
+.staff-button:hover {
+  filter: sepia(0.15);
+}
+
+/* Ссылки и заголовки — немного печатной фактуры */
+
+.section-heading h2,
+.welcome-copy h2,
+.wildlife-heading h2,
+.staff-inner h2,
+.hero h1 {
+  text-shadow: 0.4px 0 rgba(75, 65, 45, 0.18);
+}
+
+/* Общий эффект старой полиграфии */
+
+.footer,
+.topbar {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.06);
+}
+

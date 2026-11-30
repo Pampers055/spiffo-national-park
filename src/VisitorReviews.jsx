@@ -1,6 +1,8 @@
+
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import './VisitorReviews.css';
+
 
 const AVATARS = [
   'avatar-01.png',
@@ -11,16 +13,19 @@ const AVATARS = [
   'avatar-06.png',
 ];
 
+
 function VisitorReviews() {
   const [reviews, setReviews] = useState([]);
   const [nickname, setNickname] = useState('');
   const [rating, setRating] = useState(5);
   const [review, setReview] = useState('');
 
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+
 
   const loadReviews = async () => {
     const { data, error } = await supabase
@@ -28,48 +33,60 @@ function VisitorReviews() {
       .select('*')
       .order('created_at', { ascending: false });
 
+
     if (error) {
-      setError('Unable to load visitor reviews.');
+      setError('Не удалось загрузить отзывы посетителей.');
       console.error(error);
     } else {
       setReviews(data || []);
     }
 
+
     setLoading(false);
   };
+
 
   useEffect(() => {
     loadReviews();
   }, []);
 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
 
     setError('');
     setSuccess(false);
 
+
     const cleanNickname = nickname.trim();
     const cleanReview = review.trim();
 
+
     if (!cleanNickname || !cleanReview) {
-      setError('Please fill in your nickname and review.');
+      setError('Пожалуйста, заполните имя и текст отзыва.');
       return;
     }
+
 
     if (cleanNickname.length > 24) {
-      setError('Nickname must be 24 characters or less.');
+      setError('Имя не должно превышать 24 символа.');
       return;
     }
 
+
     if (cleanReview.length > 500) {
-      setError('Review must be 500 characters or less.');
+      setError('Отзыв не должен превышать 500 символов.');
       return;
     }
+
 
     setSubmitting(true);
 
+
     const randomAvatar =
       AVATARS[Math.floor(Math.random() * AVATARS.length)];
+
 
     const { error } = await supabase
       .from('visitor_reviews')
@@ -80,54 +97,63 @@ function VisitorReviews() {
         avatar: randomAvatar,
       });
 
+
     if (error) {
       console.error(error);
-      setError('Could not submit your review. Please try again.');
+      setError('Не удалось отправить отзыв. Попробуйте ещё раз.');
     } else {
       setNickname('');
       setRating(5);
       setReview('');
       setSuccess(true);
 
+
       await loadReviews();
     }
 
+
     setSubmitting(false);
   };
+
 
   return (
     <section className="visitor-reviews" id="reviews">
       <div className="container">
 
+
         <div className="reviews-heading">
           <div>
-            <div className="eyebrow">VISITOR GUESTBOOK</div>
-            <h2>Words from our visitors.</h2>
+            <div className="eyebrow">КНИГА ОТЗЫВОВ</div>
+            <h2>Что говорят наши посетители.</h2>
             <p>
-              Every visit leaves a story. Share yours with us.
+              Каждое посещение оставляет свои воспоминания. Поделитесь ими с нами.
             </p>
           </div>
 
+
           <div className="reviews-count">
             <strong>{reviews.length}</strong>
-            <span>VISITOR NOTES</span>
+            <span>ОТЗЫВОВ</span>
           </div>
         </div>
 
+
         <div className="reviews-layout">
 
-          {/* Reviews list */}
+
+          {/* Список отзывов */}
           <div className="reviews-list">
+
 
             {loading ? (
               <p className="reviews-status">
-                Loading visitor notes...
+                Загружаем отзывы посетителей...
               </p>
             ) : reviews.length === 0 ? (
               <div className="reviews-empty">
-                <h3>Our guestbook is waiting.</h3>
+                <h3>Наша книга отзывов пока пуста.</h3>
                 <p>
-                  Be the first visitor to leave a note!
+                  Станьте первым, кто оставит здесь запись!
                 </p>
               </div>
             ) : (
@@ -139,15 +165,16 @@ function VisitorReviews() {
                     alt=""
                   />
 
+
                   <div className="review-content">
-                   <div className="review-topline">
-  <strong>{item.nickname}</strong>
-</div>
+                    <div className="review-topline">
+                      <strong>{item.nickname}</strong>
+                    </div>
 
 
                     <div
                       className="review-stars"
-                      aria-label={`${item.rating} out of 5 stars`}
+                      aria-label={`${item.rating} из 5 звёзд`}
                     >
                       {'★'.repeat(item.rating)}
                       <span>
@@ -155,41 +182,49 @@ function VisitorReviews() {
                       </span>
                     </div>
 
+
                     <p>{item.review}</p>
                   </div>
                 </article>
               ))
             )}
 
+
           </div>
 
-          {/* New review form */}
+
+          {/* Форма нового отзыва */}
           <div className="review-form-card">
             <div className="review-form-heading">
-              <span>YOUR EXPERIENCE MATTERS</span>
-              <h3>Leave a review.</h3>
+              <span>ВАШЕ МНЕНИЕ ВАЖНО ДЛЯ НАС</span>
+              <h3>Оставить отзыв.</h3>
               <p>
-                Tell us what you thought of your visit.
+                Расскажите, как прошло ваше посещение парка.
               </p>
             </div>
 
+
             <form onSubmit={handleSubmit}>
 
+
               <label htmlFor="review-nickname">
-                YOUR NICKNAME
+                ВАШЕ ИМЯ
               </label>
+
 
               <input
                 id="review-nickname"
                 type="text"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                placeholder="Enter your nickname..."
+                placeholder="Введите своё имя..."
                 maxLength={24}
                 required
               />
 
-              <label>YOUR RATING</label>
+
+              <label>ВАША ОЦЕНКА</label>
+
 
               <div className="rating-selector">
                 {[1, 2, 3, 4, 5].map((number) => (
@@ -198,63 +233,75 @@ function VisitorReviews() {
                     type="button"
                     className={number <= rating ? 'selected' : ''}
                     onClick={() => setRating(number)}
-                    aria-label={`${number} stars`}
+                    aria-label={`${number} звёзд`}
                   >
                     ★
                   </button>
                 ))}
               </div>
 
+
               <label htmlFor="review-text">
-                YOUR MESSAGE
+                ВАШ ОТЗЫВ
               </label>
+
 
               <textarea
                 id="review-text"
                 value={review}
                 onChange={(e) => setReview(e.target.value)}
-                placeholder="Write something about your visit..."
+                placeholder="Расскажите о своём посещении..."
                 maxLength={500}
                 rows={5}
                 required
               />
 
+
               <div className="review-character-count">
                 {review.length}/500
               </div>
 
+
               <div className="review-anonymous-note">
                 <span>✦</span>
-                Your avatar will be assigned randomly.
-                No account required.
+                Аватар будет выбран случайным образом.
+                Регистрация не требуется.
               </div>
+
 
               {error && (
                 <p className="review-error">{error}</p>
               )}
 
+
               {success && (
                 <p className="review-success">
-                  Thank you! Your review has been added.
+                  Спасибо! Ваш отзыв успешно добавлен.
                 </p>
               )}
+
 
               <button
                 type="submit"
                 className="review-submit"
                 disabled={submitting}
               >
-                {submitting ? 'SUBMITTING...' : 'SUBMIT REVIEW →'}
+                {submitting ? 'ОТПРАВКА...' : 'ОТПРАВИТЬ ОТЗЫВ →'}
               </button>
+
 
             </form>
           </div>
 
+
         </div>
+
 
       </div>
     </section>
   );
 }
 
+
 export default VisitorReviews;
+
