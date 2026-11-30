@@ -95,14 +95,6 @@ function VisitorReviews() {
     setSubmitting(false);
   };
 
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
-
   return (
     <section className="visitor-reviews" id="reviews">
       <div className="container">
@@ -148,12 +140,10 @@ function VisitorReviews() {
                   />
 
                   <div className="review-content">
-                    <div className="review-topline">
-                      <strong>{item.nickname}</strong>
-                      <span className="review-date">
-                        {formatDate(item.created_at)}
-                      </span>
-                    </div>
+                   <div className="review-topline">
+  <strong>{item.nickname}</strong>
+</div>
+
 
                     <div
                       className="review-stars"
