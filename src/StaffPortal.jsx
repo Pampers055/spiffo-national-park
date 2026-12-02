@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import './StaffPortal.css';
 import { supabase } from './supabase';
+import { ParkControl, StaffBulletin } from './ParkManagement';
 const ACCESS_PASSWORD = 'spiffo0000';
 function DutyReportForm({ onBack }) {
   const [form, setForm] = useState({
@@ -1233,277 +1234,85 @@ function StaffPortal({ onExit }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [error, setError] = useState(false);
   const [activeModule, setActiveModule] = useState(null);
-
+  const [startOpen, setStartOpen] = useState(false);
+  const [infoPopup, setInfoPopup] = useState('');
   const terminalAudio = useRef(null);
   const clickAudio = useRef(null);
-
- const playSound = (audioRef) => {
-  if (!audioRef.current) return;
-
-  audioRef.current.volume = 0.20;
-  audioRef.current.currentTime = 0;
-  audioRef.current.play().catch(() => {});
-};
-
-
+  const playSound = (audioRef) => {
+    if (!audioRef.current) return;
+    audioRef.current.volume = 0.18;
+    audioRef.current.currentTime = 0;
+    audioRef.current.play().catch(() => {});
+  };
   const handleLogin = (event) => {
     event.preventDefault();
-
     if (password === ACCESS_PASSWORD) {
-      setAuthenticated(true);
-      setError(false);
-      setPassword('');
-      playSound(terminalAudio);
-    } else {
-      setError(true);
-      setPassword('');
-      playSound(clickAudio);
-    }
+      setAuthenticated(true); setError(false); setPassword(''); playSound(terminalAudio);
+    } else { setError(true); setPassword(''); playSound(clickAudio); }
   };
-
   const modules = [
-    {
-      number: '01',
-      title: 'NEW DUTY REPORT',
-      description: 'Create a new ranger duty report.',
-    },
-    {
-      number: '02',
-      title: 'REPORT ARCHIVE',
-      description: 'Browse previously submitted reports.',
-    },
-    {
-      number: '03',
-      title: 'LOOKOUT TOWERS',
-      description: 'Information about park observation posts.',
-    },
-    {
-      number: '04',
-      title: 'STAFF BULLETIN',
-      description: 'Internal notices and announcements.',
-    },
-    {
-      number: '05',
-      title: 'PERSONNEL DIRECTORY',
-      description: 'Park staff directory.',
-    },
+    { number: '01', title: 'NEW DUTY REPORT', description: 'Создать новый отчёт о дежурстве', icon: 'notepad.png' },
+    { number: '02', title: 'REPORT ARCHIVE', description: 'Архив отчётов рейнджеров', icon: 'folder.png' },
+    { number: '03', title: 'LOOKOUT TOWERS', description: 'Сведения о смотровых вышках', icon: 'my-computer.png' },
+    { number: '04', title: 'STAFF BULLETIN', description: 'Объявления и архив публикаций', icon: 'notepad.png' },
+    { number: '05', title: 'PERSONNEL DIRECTORY', description: 'Каталог сотрудников парка', icon: 'folder.png' },
+    { number: '06', title: 'PARK CONTROL', description: 'Управление состоянием объектов парка', icon: 'control-panel.png' },
   ];
+  const launch = (module) => { setActiveModule(module); setStartOpen(false); playSound(clickAudio); };
+  const desktopIcons = [
+    { label: 'My Computer', icon: 'my-computer.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
+    { label: 'Duty Report', icon: 'notepad.png', module: '01' },
+    { label: 'Report Archive', icon: 'folder.png', module: '02' },
+    { label: 'Lookout Towers', icon: 'my-computer.png', module: '03' },
+    { label: 'Staff Bulletin', icon: 'notepad.png', module: '04' },
+    { label: 'Personnel', icon: 'folder.png', module: '05' },
+    { label: 'Park Control', icon: 'control-panel.png', module: '06' },
+    { label: 'Internet Explorer', icon: 'internet-explorer.png', action: () => setInfoPopup('СЕТЕВОЕ ПОДКЛЮЧЕНИЕ\nВнутренняя сеть SPNP подключена. Внешний доступ не настроен.') },
+    { label: 'Calendar', icon: 'calendar.png', action: () => setInfoPopup('КАЛЕНДАРЬ ПАРКА\nРасписание мероприятий будет опубликовано в разделе объявлений.') },
+    { label: 'MS-DOS Prompt', icon: 'ms-dos.png', action: () => setInfoPopup('MS-DOS PROMPT\nSPNP> Система готова к работе. Служебные команды недоступны в демонстрационном режиме.') },
+    { label: 'Paint', icon: 'paint.png', action: () => setInfoPopup('PAINT\nГрафический редактор пока не подключён к архиву изображений.') },
+    { label: 'Printer', icon: 'printer.png', action: () => setInfoPopup('ПРИНТЕР ГОТОВ\nОчередь печати пуста.') },
+    { label: 'Recycle Bin', icon: 'recycle-bin.png', action: () => setInfoPopup('Корзина пуста.') },
+  ];
+  const activeTitle = activeModule?.title || 'SPNP WORKSTATION';
 
   return (
-    <div className="terminal-page">
-      <audio
-        ref={terminalAudio}
-        src="/audio/terminal-open.wav"
-        preload="auto"
-      />
-
-      <audio
-        ref={clickAudio}
-        src="/audio/button-click.wav"
-        preload="auto"
-      />
-
-      <div className="terminal-window">
-
-        {/* Terminal header */}
-        <div className="terminal-header">
-          <div className="terminal-brand">
-            <img
-              src="/images/mascot/spiffo-head.png"
-              alt="Spiffo"
-            />
-
-            <div>
-              <strong>SPIFFO NATIONAL PARK</strong>
-              <span>INTERNAL COMPUTER SYSTEM</span>
-            </div>
+    <div className="terminal-page win95-page">
+      <audio ref={terminalAudio} src="/audio/terminal-open.wav" preload="auto" />
+      <audio ref={clickAudio} src="/audio/button-click.wav" preload="auto" />
+      {!authenticated ? (
+        <div className="win95-login-window">
+          <div className="win95-titlebar"><span><img src="/images/desktop/my-computer.png" alt=""/> Spiffo National Park — Personnel Access</span><button onClick={onExit}>×</button></div>
+          <div className="win95-login-body">
+            <img className="win95-login-mascot" src="/images/mascot/spiffo-ranger.png" alt="Спиффо-рейнджер" />
+            <div className="win95-login-copy"><h1>Добро пожаловать!</h1><p>Этот компьютер предназначен для сотрудников Spiffo National Park.</p><form onSubmit={handleLogin}><label htmlFor="access-password">Введите служебный код:</label><input id="access-password" type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(false); }} placeholder="ACCESS CODE" autoComplete="off" autoFocus/>{error && <p className="win95-error">Неверный код доступа. Попробуйте ещё раз.</p>}<button type="submit">Войти в систему</button></form></div>
           </div>
-
-          <div className="terminal-status">
-            <span className="status-light" />
-            SYSTEM ONLINE
-          </div>
+          <div className="win95-login-foot"><span>SPNP INTERNAL COMPUTER SYSTEM</span><button onClick={onExit}>Отмена</button></div>
         </div>
-
-        {!authenticated ? (
-          /* LOGIN SCREEN */
-          <div className="terminal-login">
-
-            <div className="terminal-label">
-              PERSONNEL ACCESS TERMINAL
-            </div>
-
-            <h1>WELCOME, RANGER.</h1>
-
-            <p className="terminal-description">
-              This computer is reserved for authorized
-              Spiffo National Park personnel.
-            </p>
-
-            <div className="terminal-divider" />
-
-            <form onSubmit={handleLogin}>
-              <label htmlFor="access-password">
-                ENTER ACCESS CODE:
-              </label>
-
-              <input
-                id="access-password"
-                type="password"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setError(false);
-                }}
-                placeholder="ENTER PASSWORD..."
-                autoComplete="off"
-                autoFocus
-              />
-
-              {error && (
-                <div className="access-denied">
-                  <img
-                    src="/images/mascot/spiffo-welcome.png"
-                    alt="Spiffo"
-                  />
-
-                  <div>
-                    <strong>ACCESS DENIED!</strong>
-                    <span>INVALID ACCESS CODE.</span>
-                  </div>
-                </div>
-              )}
-
-              <button className="terminal-submit" type="submit">
-                ACCESS SYSTEM →
-              </button>
-            </form>
-
-            <div className="terminal-footer-note">
-              PLEASE CONTACT PARK MANAGEMENT IF YOU
-              REQUIRE ASSISTANCE.
-            </div>
+      ) : (
+        <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }}>
+          <div className="win95-desktop-icons">
+            {desktopIcons.map((item) => <button className="win95-desktop-icon" key={item.label} onDoubleClick={() => item.module ? launch(modules.find((module) => module.number === item.module)) : item.action?.()} onClick={() => playSound(clickAudio)}>
+              <img src={`/images/desktop/${item.icon}`} alt=""/><span>{item.label}</span>
+            </button>)}
           </div>
-      ) : activeModule ? (
-  activeModule.number === '01' ? (
-    <DutyReportForm
-      onBack={() => setActiveModule(null)}
-    />
-) : activeModule.number === '02' ? (
-    <ReportArchive
-      onBack={() => setActiveModule(null)}
-    />
-    ) : activeModule.number === '03' ? (
-  <LookoutTowers
-    onBack={() => setActiveModule(null)}
-  />
-  ) : activeModule.number === '04' ? (
-  <ServerError onBack={() => setActiveModule(null)} />
-  ) : activeModule.number === '05' ? (
-    <PersonnelDirectory
-      onBack={() => setActiveModule(null)}
-    />
-  ) : (
-
-    <div className="terminal-module">
-
-      <div className="terminal-label">
-        PERSONNEL TERMINAL / {activeModule.number}
-      </div>
-
-      <h1>{activeModule.title}</h1>
-
-      <p>{activeModule.description}</p>
-
-      <div className="module-placeholder">
-        <span>MODULE NOT INSTALLED</span>
-        <p>
-          THIS SECTION IS CURRENTLY UNDER DEVELOPMENT.
-        </p>
-      </div>
-
-      <button
-        className="terminal-submit"
-        onClick={() => {
-          setActiveModule(null);
-          playSound(clickAudio);
-        }}
-      >
-        ← RETURN TO MAIN MENU
-      </button>
-    </div>
-  )
-) : (
-  /* MAIN TERMINAL MENU */
-
-          <div className="terminal-dashboard">
-            <div className="dashboard-welcome">
-              <div>
-                <div className="terminal-label">
-                  PERSONNEL TERMINAL / MAIN MENU
-                </div>
-
-                <h1>GOOD DAY, RANGER.</h1>
-
-                <p>
-                  Welcome to the Spiffo National Park
-                  internal staff system.
-                </p>
-              </div>
-
-              <img
-                src="/images/mascot/spiffo-ranger.png"
-                alt="Spiffo Ranger"
-              />
+          <div className="win95-desktop-caption"><strong>SPIFFO NATIONAL PARK</strong><span>ADMINISTRATIVE WORKSTATION · 1993</span></div>
+          {activeModule && <div className="win95-app-window">
+            <div className="win95-titlebar"><span><img src={`/images/desktop/${activeModule.icon}`} alt=""/> {activeTitle}</span><div><button title="Свернуть" onClick={() => setActiveModule(null)}>_</button><button title="Закрыть" onClick={() => { setActiveModule(null); playSound(clickAudio); }}>×</button></div></div>
+            <div className="win95-app-content">
+              {activeModule.number === '01' ? <DutyReportForm onBack={() => setActiveModule(null)} />
+                : activeModule.number === '02' ? <ReportArchive onBack={() => setActiveModule(null)} />
+                : activeModule.number === '03' ? <LookoutTowers onBack={() => setActiveModule(null)} />
+                : activeModule.number === '04' ? <StaffBulletin onBack={() => setActiveModule(null)} />
+                : activeModule.number === '05' ? <PersonnelDirectory onBack={() => setActiveModule(null)} />
+                : <ParkControl onBack={() => setActiveModule(null)} />}
             </div>
-
-            <div className="terminal-divider" />
-
-            <div className="module-list">
-              {modules.map((module) => (
-                <button
-                  className="module-button"
-                  key={module.number}
-                  onClick={() => {
-                    setActiveModule(module);
-                    playSound(clickAudio);
-                  }}
-                >
-                  <span className="module-number">
-                    {module.number}
-                  </span>
-
-                  <span className="module-text">
-                    <strong>{module.title}</strong>
-                    <small>{module.description}</small>
-                  </span>
-
-                  <span className="module-arrow">→</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="dashboard-bottom">
-              <span>SPNP INTERNAL SYSTEM · 1993</span>
-              <span>USER: PARK PERSONNEL</span>
-            </div>
-          </div>
-        )}
-
-        {/* Bottom bar */}
-        <div className="terminal-bottom">
-          <span>SPIFFO NATIONAL PARK</span>
-
-          <button
-            onClick={() => {
-              playSound(clickAudio);
-              onExit();
-            }}
-          >
-            EXIT TERMINAL
-          </button>
+          </div>}
+          {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => setInfoPopup('')}>×</button></div><p>{infoPopup}</p><button onClick={() => setInfoPopup('')}>OK</button></div>}
+          {startOpen && <div className="win95-start-menu"><div className="win95-start-brand">WINDOWS 95 <small>SPNP EDITION</small></div><div className="win95-start-items">{modules.map((module) => <button key={module.number} onClick={() => launch(module)}><img src={`/images/desktop/${module.icon}`} alt=""/><span>{module.title}</span></button>)}<hr/><button onClick={onExit}><img src="/images/desktop/recycle-bin.png" alt=""/><span>Exit to Public Website</span></button></div></div>}
+          <div className="win95-taskbar"><button className="win95-start-button" onClick={() => setStartOpen((value) => !value)}><img src="/images/desktop/my-computer.png" alt=""/> Start</button>{activeModule && <button className="win95-task-item" onClick={() => setActiveModule(null)}>{activeModule.title}</button>}<div className="win95-tray"><span>SPNP LAN</span><span>{new Date().toLocaleDateString('ru-RU')}</span><span>09:42 AM</span></div></div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
