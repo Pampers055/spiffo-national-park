@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import './StaffPortal.css';
 import { supabase } from './supabase';
 import { ParkControl, StaffBulletin } from './ParkManagement';
+import { PhotoArchive } from './PhotoGallery';
+import { formatParkDate } from './parkDates';
 const ACCESS_PASSWORD = 'spiffo0000';
 function DutyReportForm({ onBack }) {
   const [form, setForm] = useState({
@@ -59,9 +61,7 @@ function DutyReportForm({ onBack }) {
    if (submitError) {
   console.error('SUPABASE ERROR:', submitError);
 
-  setError(
-    `${submitError.message} | CODE: ${submitError.code || 'UNKNOWN'}`
-  );
+  setError('Не удалось отправить отчёт. Проверьте подключение и повторите попытку.');
 
   return;
 }
@@ -74,18 +74,18 @@ function DutyReportForm({ onBack }) {
     return (
       <div className="terminal-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / REPORT SUBMITTED
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / ОТЧЁТ ОТПРАВЛЕН
         </div>
 
-        <h1>REPORT SAVED!</h1>
+        <h1>ОТЧЁТ СОХРАНЁН!</h1>
 
         <div className="module-placeholder">
           <strong>{savedReport}</strong>
-          <p>YOUR DUTY REPORT HAS BEEN SUCCESSFULLY SUBMITTED.</p>
+          <p>ОТЧЁТ О ДЕЖУРСТВЕ УСПЕШНО ОТПРАВЛЕН.</p>
         </div>
 
         <button className="terminal-submit" onClick={onBack}>
-          ← RETURN TO MAIN MENU
+          ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
         </button>
       </div>
     );
@@ -94,28 +94,28 @@ function DutyReportForm({ onBack }) {
   return (
     <div className="terminal-module">
       <div className="terminal-label">
-        PERSONNEL TERMINAL / NEW DUTY REPORT
+        СЛУЖЕБНЫЙ ТЕРМИНАЛ / НОВЫЙ ОТЧЁТ
       </div>
 
-      <h1>NEW DUTY REPORT</h1>
+      <h1>НОВЫЙ ОТЧЁТ О ДЕЖУРСТВЕ</h1>
 
-      <p>PLEASE COMPLETE ALL REQUIRED FIELDS.</p>
+      <p>ЗАПОЛНИТЕ ВСЕ ОБЯЗАТЕЛЬНЫЕ ПОЛЯ.</p>
 
       <form className="report-form" onSubmit={handleSubmit}>
 
         <label>
-          RANGER NAME *
+          ИМЯ РЕЙНДЖЕРА *
           <input
             name="ranger_name"
             value={form.ranger_name}
             onChange={updateField}
             required
-            placeholder="FIRST AND LAST NAME"
+            placeholder="ИМЯ И ФАМИЛИЯ"
           />
         </label>
 
         <label>
-          DATE *
+          ДАТА *
           <input
             type="date"
             name="report_date"
@@ -126,20 +126,20 @@ function DutyReportForm({ onBack }) {
         </label>
 
         <label>
-          LOOKOUT TOWER *
+          СМОТРОВАЯ ВЫШКА *
           <select
             name="tower_number"
             value={form.tower_number}
             onChange={updateField}
           >
-            <option value="1">TOWER 01</option>
-            <option value="2">TOWER 02</option>
+            <option value="1">ВЫШКА 01</option>
+            <option value="2">ВЫШКА 02</option>
           </select>
         </label>
 
         <div className="report-form-row">
           <label>
-            SHIFT START *
+            НАЧАЛО СМЕНЫ *
             <input
               type="time"
               name="shift_start"
@@ -150,7 +150,7 @@ function DutyReportForm({ onBack }) {
           </label>
 
           <label>
-            SHIFT END *
+            ОКОНЧАНИЕ СМЕНЫ *
             <input
               type="time"
               name="shift_end"
@@ -162,65 +162,65 @@ function DutyReportForm({ onBack }) {
         </div>
 
         <label>
-          TEMPERATURE (°F)
+          ТЕМПЕРАТУРА (°F)
           <input
             type="number"
             name="temperature_f"
             value={form.temperature_f}
             onChange={updateField}
-            placeholder="e.g. 76"
+            placeholder="например, 76"
           />
         </label>
 
         <label>
-          WEATHER CONDITIONS
+          ПОГОДНЫЕ УСЛОВИЯ
           <input
             name="weather"
             value={form.weather}
             onChange={updateField}
-            placeholder="CLEAR, CLOUDY, RAIN..."
+            placeholder="ЯСНО, ОБЛАЧНО, ДОЖДЬ..."
           />
         </label>
 
         <label>
-          WIND
+          ВЕТЕР
           <input
             name="wind"
             value={form.wind}
             onChange={updateField}
-            placeholder="DIRECTION AND SPEED"
+            placeholder="НАПРАВЛЕНИЕ И СКОРОСТЬ"
           />
         </label>
 
         <label>
-          OBSERVATIONS
+          НАБЛЮДЕНИЯ
           <textarea
             name="observations"
             value={form.observations}
             onChange={updateField}
-            placeholder="NOTES FROM YOUR SHIFT..."
+            placeholder="ЗАМЕТКИ ЗА СМЕНУ..."
             rows="4"
           />
         </label>
 
         <label>
-          INCIDENTS
+          ПРОИСШЕСТВИЯ
           <textarea
             name="incidents"
             value={form.incidents}
             onChange={updateField}
-            placeholder="ANY INCIDENTS DURING THE SHIFT..."
+            placeholder="БЫЛИ ЛИ ПРОИСШЕСТВИЯ ЗА СМЕНУ..."
             rows="3"
           />
         </label>
 
         <label>
-          EQUIPMENT CONDITION
+          СОСТОЯНИЕ ОБОРУДОВАНИЯ
           <textarea
             name="equipment"
             value={form.equipment}
             onChange={updateField}
-            placeholder="REPORT EQUIPMENT CONDITION..."
+            placeholder="ОПИШИТЕ СОСТОЯНИЕ ОБОРУДОВАНИЯ..."
             rows="3"
           />
         </label>
@@ -236,7 +236,7 @@ function DutyReportForm({ onBack }) {
           type="submit"
           disabled={loading}
         >
-          {loading ? 'SUBMITTING REPORT...' : 'SUBMIT REPORT →'}
+          {loading ? 'ОТПРАВКА ОТЧЁТА...' : 'ОТПРАВИТЬ ОТЧЁТ →'}
         </button>
 
         <button
@@ -244,7 +244,7 @@ function DutyReportForm({ onBack }) {
           type="button"
           onClick={onBack}
         >
-          ← CANCEL
+          ← ОТМЕНА
         </button>
 
       </form>
@@ -272,8 +272,8 @@ function ReportArchive({ onBack }) {
       .order('created_at', { ascending: false });
 
     if (fetchError) {
-      console.error('ARCHIVE ERROR:', fetchError);
-      setError(fetchError.message);
+      console.error('ОШИБКА АРХИВА:', fetchError);
+      setError('Не удалось загрузить данные. Проверьте подключение к базе данных.');
       setLoading(false);
       return;
     }
@@ -307,10 +307,10 @@ function ReportArchive({ onBack }) {
     return (
       <div className="terminal-module archive-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / ARCHIVE / REPORT DETAILS
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / АРХИВ / ПОДРОБНОСТИ
         </div>
 
-        <h1>DUTY REPORT</h1>
+        <h1>ОТЧЁТ О ДЕЖУРСТВЕ</h1>
 
         <div className="archive-detail">
           <div className="archive-report-id">
@@ -319,62 +319,62 @@ function ReportArchive({ onBack }) {
 
           <div className="archive-detail-grid">
             <div>
-              <span>RANGER</span>
+              <span>РЕЙНДЖЕР</span>
               <strong>{selectedReport.ranger_name}</strong>
             </div>
 
             <div>
-              <span>DATE</span>
-              <strong>{selectedReport.report_date}</strong>
+              <span>ДАТА</span>
+              <strong>{formatParkDate(selectedReport.report_date)}</strong>
             </div>
 
             <div>
-              <span>LOCATION</span>
+              <span>МЕСТО</span>
               <strong>
-                TOWER 0{selectedReport.tower_number}
+                ВЫШКА 0{selectedReport.tower_number}
               </strong>
             </div>
 
             <div>
-              <span>SHIFT</span>
+              <span>СМЕНА</span>
               <strong>
                 {selectedReport.shift_start} – {selectedReport.shift_end}
               </strong>
             </div>
 
             <div>
-              <span>TEMPERATURE</span>
+              <span>ТЕМПЕРАТУРА</span>
               <strong>
                 {selectedReport.temperature_f == null
-                  ? 'NOT RECORDED'
+                  ? 'НЕ УКАЗАНО'
                   : `${selectedReport.temperature_f} °F`}
               </strong>
             </div>
 
             <div>
-              <span>WEATHER</span>
-              <strong>{selectedReport.weather || 'NOT RECORDED'}</strong>
+              <span>ПОГОДА</span>
+              <strong>{selectedReport.weather || 'НЕ УКАЗАНО'}</strong>
             </div>
           </div>
 
           <div className="archive-detail-section">
-            <span>WIND</span>
-            <p>{selectedReport.wind || 'NO INFORMATION.'}</p>
+            <span>ВЕТЕР</span>
+            <p>{selectedReport.wind || 'НЕТ ДАННЫХ.'}</p>
           </div>
 
           <div className="archive-detail-section">
-            <span>OBSERVATIONS</span>
-            <p>{selectedReport.observations || 'NO OBSERVATIONS.'}</p>
+            <span>НАБЛЮДЕНИЯ</span>
+            <p>{selectedReport.observations || 'НАБЛЮДЕНИЙ НЕТ.'}</p>
           </div>
 
           <div className="archive-detail-section">
-            <span>INCIDENTS</span>
-            <p>{selectedReport.incidents || 'NO INCIDENTS REPORTED.'}</p>
+            <span>ПРОИСШЕСТВИЯ</span>
+            <p>{selectedReport.incidents || 'О ПРОИСШЕСТВИЯХ НЕ СООБЩАЛОСЬ.'}</p>
           </div>
 
           <div className="archive-detail-section">
-            <span>EQUIPMENT CONDITION</span>
-            <p>{selectedReport.equipment || 'NO INFORMATION.'}</p>
+            <span>СОСТОЯНИЕ ОБОРУДОВАНИЯ</span>
+            <p>{selectedReport.equipment || 'НЕТ ДАННЫХ.'}</p>
           </div>
         </div>
 
@@ -382,7 +382,7 @@ function ReportArchive({ onBack }) {
           className="terminal-submit"
           onClick={() => setSelectedReport(null)}
         >
-          ← BACK TO ARCHIVE
+          ← НАЗАД К АРХИВУ
         </button>
       </div>
     );
@@ -391,28 +391,28 @@ function ReportArchive({ onBack }) {
   return (
     <div className="terminal-module archive-module">
       <div className="terminal-label">
-        PERSONNEL TERMINAL / REPORT ARCHIVE
+        СЛУЖЕБНЫЙ ТЕРМИНАЛ / АРХИВ ОТЧЁТОВ
       </div>
 
-      <h1>REPORT ARCHIVE</h1>
+      <h1>АРХИВ ОТЧЁТОВ</h1>
 
-      <p>RECORDS OF PREVIOUS RANGER DUTY SHIFTS.</p>
+      <p>ЗАПИСИ О ПРЕДЫДУЩИХ СМЕНАХ РЕЙНДЖЕРОВ.</p>
 
       <div className="archive-toolbar">
         <input
           type="text"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="SEARCH NAME OR REPORT ID..."
+          placeholder="ПОИСК ПО ИМЕНИ ИЛИ НОМЕРУ ОТЧЁТА..."
         />
 
         <select
           value={towerFilter}
           onChange={(event) => setTowerFilter(event.target.value)}
         >
-          <option value="all">ALL TOWERS</option>
-          <option value="1">TOWER 01</option>
-          <option value="2">TOWER 02</option>
+          <option value="all">ВСЕ ВЫШКИ</option>
+          <option value="1">ВЫШКА 01</option>
+          <option value="2">ВЫШКА 02</option>
         </select>
 
         <input
@@ -426,26 +426,26 @@ function ReportArchive({ onBack }) {
           onClick={loadReports}
           disabled={loading}
         >
-          {loading ? 'LOADING...' : '↻ REFRESH'}
+          {loading ? 'ЗАГРУЗКА...' : '↻ ОБНОВИТЬ'}
         </button>
       </div>
 
       <div className="archive-count">
-        RECORDS FOUND: {filteredReports.length}
+        НАЙДЕНО ЗАПИСЕЙ: {filteredReports.length}
       </div>
 
       {loading ? (
         <div className="module-placeholder">
-          LOADING DATABASE...
+          ЗАГРУЗКА БАЗЫ ДАННЫХ...
         </div>
       ) : error ? (
         <div className="access-denied">
-          ARCHIVE ERROR: {error}
+          ОШИБКА АРХИВА: {error}
         </div>
       ) : filteredReports.length === 0 ? (
         <div className="module-placeholder">
-          <span>NO RECORDS FOUND</span>
-          <p>TRY CHANGING YOUR SEARCH FILTERS.</p>
+          <span>ЗАПИСИ НЕ НАЙДЕНЫ</span>
+          <p>ПОПРОБУЙТЕ ИЗМЕНИТЬ ПАРАМЕТРЫ ПОИСКА.</p>
         </div>
       ) : (
         <div className="archive-list">
@@ -461,8 +461,8 @@ function ReportArchive({ onBack }) {
               </div>
 
               <div className="archive-report-meta">
-                <span>{report.report_date}</span>
-                <span>TOWER 0{report.tower_number}</span>
+                <span>{formatParkDate(report.report_date)}</span>
+                <span>ВЫШКА 0{report.tower_number}</span>
               </div>
 
               <span className="archive-arrow">→</span>
@@ -475,7 +475,7 @@ function ReportArchive({ onBack }) {
         className="report-back-button"
         onClick={onBack}
       >
-        ← RETURN TO MAIN MENU
+        ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
       </button>
     </div>
   );
@@ -531,7 +531,7 @@ function PersonnelDirectory({ onBack }) {
       .order('last_name', { ascending: true });
 
     if (fetchError) {
-      setError(fetchError.message);
+      setError('Не удалось загрузить данные. Проверьте подключение к базе данных.');
       setLoading(false);
       return;
     }
@@ -639,7 +639,7 @@ function PersonnelDirectory({ onBack }) {
       setSelectedProfile(null);
     } catch (saveError) {
       console.error('PROFILE SAVE ERROR:', saveError);
-      setError(saveError.message || 'COULD NOT SAVE PROFILE.');
+      setError(saveError.message || 'НЕ УДАЛОСЬ СОХРАНИТЬ ЛИЧНОЕ ДЕЛО.');
     }
 
     setSaving(false);
@@ -649,11 +649,11 @@ function PersonnelDirectory({ onBack }) {
     return (
       <div className="terminal-module personnel-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / DIRECTORY
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / КАТАЛОГ
         </div>
-        <h1>PERSONNEL DIRECTORY</h1>
+        <h1>КАТАЛОГ СОТРУДНИКОВ</h1>
         <div className="module-placeholder">
-          ACCESSING EMPLOYEE DATABASE...
+          ПОДКЛЮЧЕНИЕ К БАЗЕ СОТРУДНИКОВ...
         </div>
       </div>
     );
@@ -664,16 +664,16 @@ function PersonnelDirectory({ onBack }) {
     return (
       <div className="terminal-module personnel-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / FIRST ACCESS
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / ПЕРВЫЙ ВХОД
         </div>
 
         <div className="personnel-intro">
-          <span className="personnel-stamp">NEW EMPLOYEE</span>
-          <h1>EMPLOYEE REGISTRATION</h1>
+          <span className="personnel-stamp">НОВЫЙ СОТРУДНИК</span>
+          <h1>РЕГИСТРАЦИЯ СОТРУДНИКА</h1>
           <p>
-            NO PERSONNEL RECORD FOUND.
-            PLEASE REGISTER YOUR EMPLOYEE INFORMATION
-            TO ACCESS THE DIRECTORY.
+            ЛИЧНОЕ ДЕЛО НЕ НАЙДЕНО.
+            ЗАПОЛНИТЕ ДАННЫЕ СОТРУДНИКА
+            ДЛЯ ДОСТУПА К КАТАЛОГУ.
           </p>
         </div>
 
@@ -681,13 +681,13 @@ function PersonnelDirectory({ onBack }) {
           className="terminal-submit"
           onClick={() => startEditing()}
         >
-          CREATE PERSONNEL FILE →
+          СОЗДАТЬ ЛИЧНОЕ ДЕЛО →
         </button>
 
         {error && <div className="access-denied">{error}</div>}
 
         <button className="report-back-button" onClick={onBack}>
-          ← RETURN TO MAIN MENU
+          ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
         </button>
       </div>
     );
@@ -698,41 +698,41 @@ function PersonnelDirectory({ onBack }) {
     return (
       <div className="terminal-module personnel-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / {myProfile ? 'EDIT RECORD' : 'NEW RECORD'}
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / {myProfile ? 'РЕДАКТИРОВАНИЕ ЗАПИСИ' : 'НОВАЯ ЗАПИСЬ'}
         </div>
 
-        <h1>{myProfile ? 'EDIT PERSONNEL FILE' : 'NEW EMPLOYEE FILE'}</h1>
+        <h1>{myProfile ? 'РЕДАКТИРОВАТЬ ЛИЧНОЕ ДЕЛО' : 'НОВОЕ ЛИЧНОЕ ДЕЛО'}</h1>
 
         <form className="personnel-form" onSubmit={saveProfile}>
           <div className="personnel-photo-upload">
             {photo ? (
-              <img src={URL.createObjectURL(photo)} alt="Selected employee" />
+              <img src={URL.createObjectURL(photo)} alt="Выбранный сотрудник" />
             ) : form.photo_url ? (
-              <img src={form.photo_url} alt="Employee portrait" />
+              <img src={form.photo_url} alt="Фото сотрудника" />
             ) : (
               <div className="personnel-photo-empty">
-                NO PHOTO
+                НЕТ ФОТО
               </div>
             )}
 
             <label className="personnel-upload-button">
-              SELECT PHOTOGRAPH
+              ВЫБРАТЬ ФОТО
               <input
                 type="file"
                 accept="image/*"
                 onChange={(event) => setPhoto(event.target.files[0] || null)}
               />
             </label>
-            <small>JPG OR PNG · EMPLOYEE PORTRAIT</small>
+            <small>JPG ИЛИ PNG · ФОТО СОТРУДНИКА</small>
           </div>
 
           <div className="personnel-section-heading">
-            01 / PERSONAL INFORMATION
+            01 / ЛИЧНЫЕ СВЕДЕНИЯ
           </div>
 
           <div className="personnel-fields-grid">
             <label>
-              FIRST NAME *
+              ИМЯ *
               <input
                 name="first_name"
                 value={form.first_name}
@@ -743,7 +743,7 @@ function PersonnelDirectory({ onBack }) {
             </label>
 
             <label>
-              LAST NAME *
+              ФАМИЛИЯ *
               <input
                 name="last_name"
                 value={form.last_name}
@@ -754,7 +754,7 @@ function PersonnelDirectory({ onBack }) {
             </label>
 
             <label>
-              DATE OF BIRTH
+              ДАТА РОЖДЕНИЯ
               <input
                 type="date"
                 name="date_of_birth"
@@ -764,13 +764,13 @@ function PersonnelDirectory({ onBack }) {
             </label>
 
             <label>
-              BLOOD TYPE
+              ГРУППА КРОВИ
               <select
                 name="blood_type"
                 value={form.blood_type}
                 onChange={updateField}
               >
-                <option value="">NOT SPECIFIED</option>
+                <option value="">НЕ УКАЗАНО</option>
                 <option value="A+">A+</option>
                 <option value="A-">A-</option>
                 <option value="B+">B+</option>
@@ -784,29 +784,29 @@ function PersonnelDirectory({ onBack }) {
           </div>
 
           <div className="personnel-section-heading">
-            02 / EMPLOYMENT INFORMATION
+            02 / СЛУЖЕБНЫЕ СВЕДЕНИЯ
           </div>
 
           <div className="personnel-fields-grid">
             <label>
-              POSITION
+              ДОЛЖНОСТЬ
               <select
                 name="position"
                 value={form.position}
                 onChange={updateField}
               >
-                <option>Park Ranger</option>
-                <option>Senior Park Ranger</option>
-                <option>Lookout Tower Operator</option>
-                <option>Park Maintenance</option>
-                <option>Wildlife Specialist</option>
-                <option>Park Manager</option>
-                <option>Seasonal Staff</option>
+                <option>Рейнджер парка</option>
+                <option>Старший рейнджер</option>
+                <option>Смотритель вышки</option>
+                <option>Обслуживание парка</option>
+                <option>Специалист по животному миру</option>
+                <option>Управляющий парком</option>
+                <option>Сезонный сотрудник</option>
               </select>
             </label>
 
             <label>
-              EMPLOYEE ID
+              ТАБЕЛЬНЫЙ НОМЕР
               <input
                 value={form.employee_id}
                 readOnly
@@ -815,7 +815,7 @@ function PersonnelDirectory({ onBack }) {
             </label>
 
             <label>
-              EMPLOYMENT DATE
+              ДАТА ПРИЁМА НА РАБОТУ
               <input
                 type="date"
                 name="employment_date"
@@ -825,41 +825,41 @@ function PersonnelDirectory({ onBack }) {
             </label>
 
             <label>
-              ASSIGNED LOCATION
+              МЕСТО СЛУЖБЫ
               <select
                 name="assigned_location"
                 value={form.assigned_location}
                 onChange={updateField}
               >
-                <option value="">NOT ASSIGNED</option>
-                <option>Lookout Tower 01</option>
-                <option>Lookout Tower 02</option>
-                <option>Ranger Station</option>
-                <option>Park Grounds</option>
-                <option>Visitor Services</option>
+                <option value="">НЕ НАЗНАЧЕНО</option>
+                <option>Смотровая вышка 01</option>
+                <option>Смотровая вышка 02</option>
+                <option>Станция рейнджеров</option>
+                <option>Территория парка</option>
+                <option>Служба посетителей</option>
               </select>
             </label>
           </div>
 
           <div className="personnel-section-heading">
-            03 / ADDITIONAL INFORMATION
+            03 / ДОПОЛНИТЕЛЬНЫЕ СВЕДЕНИЯ
           </div>
 
           <label>
-            PERSONNEL NOTES
+            СЛУЖЕБНЫЕ ЗАМЕТКИ
             <textarea
               name="personal_notes"
               value={form.personal_notes}
               onChange={updateField}
               rows="4"
               maxLength={1000}
-              placeholder="ADDITIONAL INFORMATION..."
+              placeholder="ДОПОЛНИТЕЛЬНАЯ ИНФОРМАЦИЯ..."
             />
           </label>
 
           {error && (
             <div className="access-denied">
-              PROFILE ERROR: {error}
+              ОШИБКА ПРОФИЛЯ: {error}
             </div>
           )}
 
@@ -868,7 +868,7 @@ function PersonnelDirectory({ onBack }) {
             type="submit"
             disabled={saving}
           >
-            {saving ? 'SAVING PERSONNEL FILE...' : 'SAVE PERSONNEL FILE →'}
+            {saving ? 'СОХРАНЕНИЕ ЛИЧНОГО ДЕЛА...' : 'СОХРАНИТЬ ЛИЧНОЕ ДЕЛО →'}
           </button>
 
           {myProfile && (
@@ -877,7 +877,7 @@ function PersonnelDirectory({ onBack }) {
               type="button"
               onClick={() => setEditing(false)}
             >
-              CANCEL
+              ОТМЕНА
             </button>
           )}
         </form>
@@ -892,13 +892,13 @@ function PersonnelDirectory({ onBack }) {
     return (
       <div className="terminal-module personnel-module">
         <div className="terminal-label">
-          PERSONNEL TERMINAL / EMPLOYEE RECORD
+          СЛУЖЕБНЫЙ ТЕРМИНАЛ / ЛИЧНОЕ ДЕЛО
         </div>
 
         <div className="personnel-record">
           <div className="personnel-record-top">
-            <span>SPNP / PERSONNEL DIVISION</span>
-            <span className="personnel-stamp">ACTIVE FILE</span>
+            <span>SPNP / ОТДЕЛ КАДРОВ</span>
+            <span className="personnel-stamp">ДЕЙСТВУЮЩЕЕ ДЕЛО</span>
           </div>
 
           <div className="personnel-record-main">
@@ -906,38 +906,38 @@ function PersonnelDirectory({ onBack }) {
               <img
                 className="personnel-record-photo"
                 src={selectedProfile.photo_url}
-                alt="Employee portrait"
+                alt="Фото сотрудника"
               />
             ) : (
               <div className="personnel-record-photo personnel-photo-empty">
-                NO PHOTO
+                НЕТ ФОТО
               </div>
             )}
 
             <div className="personnel-record-name">
-              <small>EMPLOYEE NAME</small>
+              <small>ИМЯ СОТРУДНИКА</small>
               <h2>
                 {selectedProfile.first_name} {selectedProfile.last_name}
               </h2>
-              <span>{selectedProfile.position || 'POSITION NOT LISTED'}</span>
+              <span>{selectedProfile.position || 'ДОЛЖНОСТЬ НЕ УКАЗАНА'}</span>
             </div>
           </div>
 
           <div className="personnel-record-grid">
-            <div><small>EMPLOYEE ID</small><strong>{selectedProfile.employee_id}</strong></div>
-            <div><small>DATE OF BIRTH</small><strong>{selectedProfile.date_of_birth || 'NOT RECORDED'}</strong></div>
-            <div><small>BLOOD TYPE</small><strong>{selectedProfile.blood_type || 'NOT RECORDED'}</strong></div>
-            <div><small>EMPLOYMENT DATE</small><strong>{selectedProfile.employment_date || 'NOT RECORDED'}</strong></div>
-            <div><small>ASSIGNED LOCATION</small><strong>{selectedProfile.assigned_location || 'NOT ASSIGNED'}</strong></div>
+            <div><small>ТАБЕЛЬНЫЙ НОМЕР</small><strong>{selectedProfile.employee_id}</strong></div>
+            <div><small>ДАТА РОЖДЕНИЯ</small><strong>{selectedProfile.date_of_birth ? formatParkDate(selectedProfile.date_of_birth) : 'НЕ УКАЗАНО'}</strong></div>
+            <div><small>ГРУППА КРОВИ</small><strong>{selectedProfile.blood_type || 'НЕ УКАЗАНО'}</strong></div>
+            <div><small>ДАТА ПРИЁМА НА РАБОТУ</small><strong>{selectedProfile.employment_date ? formatParkDate(selectedProfile.employment_date) : 'НЕ УКАЗАНО'}</strong></div>
+            <div><small>МЕСТО СЛУЖБЫ</small><strong>{selectedProfile.assigned_location || 'НЕ НАЗНАЧЕНО'}</strong></div>
           </div>
 
           <div className="personnel-record-notes">
-            <small>PERSONNEL NOTES</small>
-            <p>{selectedProfile.personal_notes || 'NO ADDITIONAL INFORMATION.'}</p>
+            <small>СЛУЖЕБНЫЕ ЗАМЕТКИ</small>
+            <p>{selectedProfile.personal_notes || 'ДОПОЛНИТЕЛЬНЫЕ СВЕДЕНИЯ ОТСУТСТВУЮТ.'}</p>
           </div>
 
           <div className="personnel-record-footer">
-            SPIFfo NATIONAL PARK · INTERNAL PERSONNEL RECORD
+            НАЦИОНАЛЬНЫЙ ПАРК СПИФФО · ВНУТРЕННЯЯ ЗАПИСЬ
           </div>
         </div>
 
@@ -946,7 +946,7 @@ function PersonnelDirectory({ onBack }) {
             className="terminal-submit"
             onClick={() => startEditing(selectedProfile)}
           >
-            EDIT MY PERSONNEL FILE →
+            РЕДАКТИРОВАТЬ МОЁ ЛИЧНОЕ ДЕЛО →
           </button>
         )}
 
@@ -954,7 +954,7 @@ function PersonnelDirectory({ onBack }) {
           className="report-back-button"
           onClick={() => setSelectedProfile(null)}
         >
-          ← BACK TO DIRECTORY
+          ← НАЗАД К КАТАЛОГУ
         </button>
       </div>
     );
@@ -964,17 +964,17 @@ function PersonnelDirectory({ onBack }) {
   return (
     <div className="terminal-module personnel-module">
       <div className="terminal-label">
-        PERSONNEL TERMINAL / EMPLOYEE DATABASE
+        СЛУЖЕБНЫЙ ТЕРМИНАЛ / БАЗА СОТРУДНИКОВ
       </div>
 
       <div className="personnel-directory-heading">
         <div>
-          <h1>PERSONNEL DIRECTORY</h1>
-          <p>AUTHORIZED PARK EMPLOYEES.</p>
+          <h1>КАТАЛОГ СОТРУДНИКОВ</h1>
+          <p>СПИСОК СОТРУДНИКОВ ПАРКА.</p>
         </div>
         <div className="personnel-total">
           <strong>{profiles.length}</strong>
-          <span>EMPLOYEES</span>
+          <span>СОТРУДНИКИ</span>
         </div>
       </div>
 
@@ -982,13 +982,13 @@ function PersonnelDirectory({ onBack }) {
         className="personnel-my-card"
         onClick={() => setSelectedProfile(myProfile)}
       >
-        <span>YOUR PERSONNEL FILE</span>
+        <span>ВАШЕ ЛИЧНОЕ ДЕЛО</span>
         <strong>{myProfile.first_name} {myProfile.last_name}</strong>
-        <small>VIEW MY RECORD →</small>
+        <small>ПОСМОТРЕТЬ МОЁ ДЕЛО →</small>
       </button>
 
       <div className="personnel-section-heading">
-        EMPLOYEE RECORDS / {profiles.length} FILES
+        ЗАПИСИ СОТРУДНИКОВ / {profiles.length} ДЕЛ
       </div>
 
       <div className="personnel-directory-grid">
@@ -1001,17 +1001,17 @@ function PersonnelDirectory({ onBack }) {
             {profile.photo_url ? (
               <img src={profile.photo_url} alt="" />
             ) : (
-              <div className="personnel-card-no-photo">NO PHOTO</div>
+              <div className="personnel-card-no-photo">НЕТ ФОТО</div>
             )}
 
             <div>
               <strong>{profile.first_name} {profile.last_name}</strong>
-              <span>{profile.position || 'PARK PERSONNEL'}</span>
+              <span>{profile.position || 'СОТРУДНИК ПАРКА'}</span>
               <small>{profile.employee_id}</small>
             </div>
 
             {profile.owner_id === ownerId && (
-              <span className="personnel-own-tag">MY FILE</span>
+              <span className="personnel-own-tag">МОЁ ДЕЛО</span>
             )}
           </button>
         ))}
@@ -1021,7 +1021,7 @@ function PersonnelDirectory({ onBack }) {
         className="report-back-button"
         onClick={onBack}
       >
-        ← RETURN TO MAIN MENU
+        ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
       </button>
     </div>
   );
@@ -1032,34 +1032,34 @@ function LookoutTowers({ onBack }) {
   const towers = [
     {
       number: '01',
-      name: 'NORTH RIDGE LOOKOUT',
-      location: 'NORTHERN PARK ENTRANCE',
+      name: 'СЕВЕРНЫЙ ХРЕБЕТ',
+      location: 'СЕВЕРНЫЙ ВХОД В ПАРК',
       image: '/images/buildings/lookout-tower-01.jpg',
       description:
-        'Located near the main park entrance and ranger station, North Ridge Lookout serves as the primary observation point for the northern section of Spiffo National Park.',
+        'Расположена неподалёку от главного входа и станции рейнджеров. Это основной наблюдательный пункт северной части национального парка Спиффо.',
       details:
-        'Its relatively accessible location makes it an important post for monitoring visitor activity, nearby trails and the surrounding woodland. Rangers stationed here can maintain regular contact with the main station.',
+        'Благодаря удобному расположению отсюда можно следить за посетителями, ближайшими тропами и окружающим лесом. Сотрудники вышки поддерживают связь с главной станцией.',
       features: [
-        'Close to the main ranger station',
-        'Overlooks the northern entrance area',
-        'Convenient access for maintenance',
-        'Regular visitor activity nearby',
+        'Рядом с главной станцией рейнджеров',
+        'Обзор территории северного входа',
+        'Удобный доступ для обслуживания',
+        'Рядом проходят посетительские маршруты',
       ],
     },
     {
       number: '02',
-      name: 'LAKESIDE LOOKOUT',
-      location: 'EASTERN WOODLANDS',
+      name: 'ОЗЁРНАЯ ВЫШКА',
+      location: 'ВОСТОЧНАЯ ЧАСТЬ ЛЕСА',
       image: '/images/buildings/lookout-tower-02.jpg',
       description:
-        'Situated deep within the eastern woodland, Lakeside Lookout stands near the shores of the park lake, far from the main entrance and central facilities.',
+        'Расположена в глубине восточной части леса, рядом с берегом паркового озера, вдали от главного входа и центральных объектов.',
       details:
-        'The tower provides an observation point over the surrounding forest and nearby lake. Due to its remote location, reaching the post requires a longer journey along the woodland trails.',
+        'С вышки открывается обзор леса и прилегающей акватории озера. Из-за удалённого расположения дорога сюда по лесным тропам занимает больше времени.',
       features: [
-        'Located deep within the forest',
-        'Near the park lake',
-        'Limited access to central facilities',
-        'Overlooks remote woodland areas',
+        'Расположена в глубине леса',
+        'Находится рядом с парковым озером',
+        'Удалена от центральных объектов',
+        'Обзор удалённых лесных участков',
       ],
     },
   ];
@@ -1067,31 +1067,30 @@ function LookoutTowers({ onBack }) {
   return (
     <div className="terminal-module towers-module">
       <div className="terminal-label">
-        PERSONNEL TERMINAL / PARK FACILITIES
+        СЛУЖЕБНЫЙ ТЕРМИНАЛ / ОБЪЕКТЫ ПАРКА
       </div>
 
       <div className="towers-heading">
         <div>
-          <span className="towers-eyebrow">FIELD FACILITIES / 1993</span>
-          <h1>LOOKOUT TOWERS</h1>
+          <span className="towers-eyebrow">ОБЪЕКТЫ ПАРКА / 1993</span>
+          <h1>СМОТРОВЫЕ ВЫШКИ</h1>
           <p>
-            OBSERVATION POSTS LOCATED THROUGHOUT
-            SPIFFO NATIONAL PARK.
+            НАБЛЮДАТЕЛЬНЫЕ ПУНКТЫ НА ТЕРРИТОРИИ
+            НАЦИОНАЛЬНОГО ПАРКА СПИФФО.
           </p>
         </div>
 
         <div className="towers-count">
           <strong>02</strong>
-          <span>ACTIVE POSTS</span>
+          <span>ДЕЙСТВУЮЩИЕ ВЫШКИ</span>
         </div>
       </div>
 
       <div className="towers-intro">
         <p>
-          Spiffo National Park maintains two lookout
-          towers for woodland observation and general
-          park monitoring. Each post serves a different
-          section of the park.
+          В национальном парке Спиффо работают две смотровые
+          вышки для наблюдения за лесом и контроля
+          территории. Каждая отвечает за свой участок парка.
         </p>
       </div>
 
@@ -1102,7 +1101,7 @@ function LookoutTowers({ onBack }) {
               <img src={tower.image} alt={tower.name} />
 
               <span className="tower-image-number">
-                TOWER {tower.number}
+                ВЫШКА {tower.number}
               </span>
             </div>
 
@@ -1122,7 +1121,7 @@ function LookoutTowers({ onBack }) {
               </p>
 
               <div className="tower-features-heading">
-                FACILITY INFORMATION
+                СВЕДЕНИЯ ОБ ОБЪЕКТЕ
               </div>
 
               <ul>
@@ -1132,8 +1131,8 @@ function LookoutTowers({ onBack }) {
               </ul>
 
               <div className="tower-card-footer">
-                <span>SPIFFO NATIONAL PARK</span>
-                <span>POST NO. {tower.number}</span>
+                <span>НАЦИОНАЛЬНЫЙ ПАРК СПИФФО</span>
+                <span>ПОСТ № {tower.number}</span>
               </div>
             </div>
           </article>
@@ -1141,12 +1140,11 @@ function LookoutTowers({ onBack }) {
       </div>
 
       <div className="towers-notice">
-        <strong>RANGER NOTICE</strong>
+        <strong>ПАМЯТКА РЕЙНДЖЕРА</strong>
         <p>
-          Personnel assigned to remote observation
-          posts should ensure that their equipment
-          and communication devices are in working
-          condition before departure.
+          Перед выходом на удалённые наблюдательные посты
+          сотрудники должны проверить исправность
+          оборудования и средств связи.
         </p>
       </div>
 
@@ -1154,7 +1152,7 @@ function LookoutTowers({ onBack }) {
         className="report-back-button"
         onClick={onBack}
       >
-        ← RETURN TO MAIN MENU
+        ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
       </button>
     </div>
   );
@@ -1164,66 +1162,66 @@ function ServerError({ onBack }) {
   return (
     <div className="server-error">
       <div className="server-error-top">
-        SPNP INTERNAL NETWORK
-        <span>MAINTENANCE NOTICE 04</span>
+        ВНУТРЕННЯЯ СЕТЬ SPNP
+        <span>УВЕДОМЛЕНИЕ О РЕМОНТЕ 04</span>
       </div>
 
       <div className="server-error-content">
         <p className="server-error-code">
-          ATTENTION — PARK PERSONNEL
+          ВНИМАНИЕ — СОТРУДНИКИ ПАРКА
         </p>
 
-        <h1>BULLETIN SERVICE UNAVAILABLE</h1>
+        <h1>СЛУЖБА ОБЪЯВЛЕНИЙ НЕДОСТУПНА</h1>
 
         <div className="spiffo-maintenance">
           <img
             src="/images/mascot/spiffo-ranger.png"
-            alt="Spiffo"
+            alt="Спиффо"
           />
 
           <div className="spiffo-maintenance-stamp">
-            UNDER REPAIR
+            НА РЕМОНТЕ
           </div>
         </div>
 
         <div className="server-error-details">
-          <strong>NOTICE FROM PARK ADMINISTRATION</strong>
+          <strong>СООБЩЕНИЕ АДМИНИСТРАЦИИ ПАРКА</strong>
 
           <p>
-            The internal bulletin system is temporarily out of service
-            following an unfortunate incident involving the main
-            communication cables.
+            Внутренняя система объявлений временно не работает
+            после неприятного происшествия с основными
+            кабелями связи.
           </p>
 
           <p>
-            It appears that Spiffo has taken a particular interest
-            in the wiring. Our mascot is currently assisting
-            maintenance personnel with the situation.
+            Похоже, Спиффо проявил особый интерес к проводам.
+            Сейчас наш талисман помогает сотрудникам
+            технической службы разобраться с ситуацией.
           </p>
 
           <p>
-            We ask all staff members to remain patient while repairs
-            are underway.
+            Просим сотрудников сохранять терпение, пока
+            продолжаются ремонтные работы.
           </p>
         </div>
 
         <p className="spiffo-apology">
-          "SPIFFO SAYS: SORRY ABOUT THAT!"
+          «СПИФФО ГОВОРИТ: ПРОСТИТЕ ЗА НЕУДОБСТВА!»
         </p>
 
         <p className="server-error-note">
-          Estimated restoration time: UNKNOWN.
+          Срок восстановления: НЕИЗВЕСТЕН.
           <br />
-          Please check back later.
+          Пожалуйста, зайдите позднее.
         </p>
 
         <button onClick={onBack} className="server-error-button">
-          RETURN TO MAIN TERMINAL
+          ВЕРНУТЬСЯ К ГЛАВНОМУ ТЕРМИНАЛУ
         </button>
       </div>
 
       <div className="server-error-footer">
-        SPIFFO NATIONAL PARK — INTERNAL USE ONLY — 1993
+        НАЦИОНАЛЬНЫЙ ПАРК СПИФФО — ТОЛЬКО ДЛЯ СОТРУДНИКОВ — 1993
       </div>
     </div>
   );
@@ -1251,30 +1249,32 @@ function StaffPortal({ onExit }) {
     } else { setError(true); setPassword(''); playSound(clickAudio); }
   };
   const modules = [
-    { number: '01', title: 'NEW DUTY REPORT', description: 'Создать новый отчёт о дежурстве', icon: 'notepad.png' },
-    { number: '02', title: 'REPORT ARCHIVE', description: 'Архив отчётов рейнджеров', icon: 'folder.png' },
-    { number: '03', title: 'LOOKOUT TOWERS', description: 'Сведения о смотровых вышках', icon: 'my-computer.png' },
-    { number: '04', title: 'STAFF BULLETIN', description: 'Объявления и архив публикаций', icon: 'notepad.png' },
-    { number: '05', title: 'PERSONNEL DIRECTORY', description: 'Каталог сотрудников парка', icon: 'folder.png' },
-    { number: '06', title: 'PARK CONTROL', description: 'Управление состоянием объектов парка', icon: 'control-panel.png' },
+    { number: '01', title: 'НОВЫЙ ОТЧЁТ', description: 'Создать новый отчёт о дежурстве', icon: 'notepad.png' },
+    { number: '02', title: 'АРХИВ ОТЧЁТОВ', description: 'Архив отчётов рейнджеров', icon: 'folder.png' },
+    { number: '03', title: 'СМОТРОВЫЕ ВЫШКИ', description: 'Сведения о смотровых вышках', icon: 'my-computer.png' },
+    { number: '04', title: 'ОБЪЯВЛЕНИЯ', description: 'Объявления и архив публикаций', icon: 'notepad.png' },
+    { number: '05', title: 'КАТАЛОГ СОТРУДНИКОВ', description: 'Каталог сотрудников парка', icon: 'folder.png' },
+    { number: '06', title: 'УПРАВЛЕНИЕ ПАРКОМ', description: 'Управление состоянием объектов парка', icon: 'control-panel.png' },
+    { number: '07', title: 'ФОТОАРХИВ', description: 'Загрузка фотографий в публичную галерею', icon: 'folder.png' },
   ];
   const launch = (module) => { setActiveModule(module); setStartOpen(false); playSound(clickAudio); };
   const desktopIcons = [
-    { label: 'My Computer', icon: 'my-computer.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
-    { label: 'Duty Report', icon: 'notepad.png', module: '01' },
-    { label: 'Report Archive', icon: 'folder.png', module: '02' },
-    { label: 'Lookout Towers', icon: 'my-computer.png', module: '03' },
-    { label: 'Staff Bulletin', icon: 'notepad.png', module: '04' },
-    { label: 'Personnel', icon: 'folder.png', module: '05' },
-    { label: 'Park Control', icon: 'control-panel.png', module: '06' },
-    { label: 'Internet Explorer', icon: 'internet-explorer.png', action: () => setInfoPopup('СЕТЕВОЕ ПОДКЛЮЧЕНИЕ\nВнутренняя сеть SPNP подключена. Внешний доступ не настроен.') },
-    { label: 'Calendar', icon: 'calendar.png', action: () => setInfoPopup('КАЛЕНДАРЬ ПАРКА\nРасписание мероприятий будет опубликовано в разделе объявлений.') },
-    { label: 'MS-DOS Prompt', icon: 'ms-dos.png', action: () => setInfoPopup('MS-DOS PROMPT\nSPNP> Система готова к работе. Служебные команды недоступны в демонстрационном режиме.') },
-    { label: 'Paint', icon: 'paint.png', action: () => setInfoPopup('PAINT\nГрафический редактор пока не подключён к архиву изображений.') },
-    { label: 'Printer', icon: 'printer.png', action: () => setInfoPopup('ПРИНТЕР ГОТОВ\nОчередь печати пуста.') },
-    { label: 'Recycle Bin', icon: 'recycle-bin.png', action: () => setInfoPopup('Корзина пуста.') },
+    { label: 'Мой компьютер', icon: 'my-computer.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
+    { label: 'Отчёт о дежурстве', icon: 'notepad.png', module: '01' },
+    { label: 'Архив отчётов', icon: 'folder.png', module: '02' },
+    { label: 'Смотровые вышки', icon: 'my-computer.png', module: '03' },
+    { label: 'Объявления', icon: 'notepad.png', module: '04' },
+    { label: 'Сотрудники', icon: 'folder.png', module: '05' },
+    { label: 'Управление парком', icon: 'control-panel.png', module: '06' },
+    { label: 'Фотоархив', icon: 'folder.png', module: '07' },
+    { label: 'Интернет', icon: 'internet-explorer.png', action: () => setInfoPopup('СЕТЕВОЕ ПОДКЛЮЧЕНИЕ\nВнутренняя сеть SPNP подключена. Внешний доступ не настроен.') },
+    { label: 'Календарь', icon: 'calendar.png', action: () => setInfoPopup('КАЛЕНДАРЬ ПАРКА\nРасписание мероприятий будет опубликовано в разделе объявлений.') },
+    { label: 'Командная строка', icon: 'ms-dos.png', action: () => setInfoPopup('КОМАНДНАЯ СТРОКА\nSPNP> Система готова к работе. Служебные команды недоступны в демонстрационном режиме.') },
+    { label: 'Рисование', icon: 'paint.png', action: () => setInfoPopup('РИСОВАНИЕ\nГрафический редактор пока не подключён к архиву изображений.') },
+    { label: 'Принтер', icon: 'printer.png', action: () => setInfoPopup('ПРИНТЕР ГОТОВ\nОчередь печати пуста.') },
+    { label: 'Корзина', icon: 'recycle-bin.png', action: () => setInfoPopup('Корзина пуста.') },
   ];
-  const activeTitle = activeModule?.title || 'SPNP WORKSTATION';
+  const activeTitle = activeModule?.title || 'РАБОЧАЯ СТАНЦИЯ SPNP';
 
   return (
     <div className="terminal-page win95-page">
@@ -1282,12 +1282,12 @@ function StaffPortal({ onExit }) {
       <audio ref={clickAudio} src="/audio/button-click.wav" preload="auto" />
       {!authenticated ? (
         <div className="win95-login-window">
-          <div className="win95-titlebar"><span><img src="/images/desktop/my-computer.png" alt=""/> Spiffo National Park — Personnel Access</span><button onClick={onExit}>×</button></div>
+          <div className="win95-titlebar"><span><img src="/images/desktop/my-computer.png" alt=""/> Spiffo National Park — Доступ сотрудников</span><button onClick={onExit}>×</button></div>
           <div className="win95-login-body">
             <img className="win95-login-mascot" src="/images/mascot/spiffo-ranger.png" alt="Спиффо-рейнджер" />
-            <div className="win95-login-copy"><h1>Добро пожаловать!</h1><p>Этот компьютер предназначен для сотрудников Spiffo National Park.</p><form onSubmit={handleLogin}><label htmlFor="access-password">Введите служебный код:</label><input id="access-password" type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(false); }} placeholder="ACCESS CODE" autoComplete="off" autoFocus/>{error && <p className="win95-error">Неверный код доступа. Попробуйте ещё раз.</p>}<button type="submit">Войти в систему</button></form></div>
+            <div className="win95-login-copy"><h1>Добро пожаловать!</h1><p>Этот компьютер предназначен для сотрудников Spiffo National Park.</p><form onSubmit={handleLogin}><label htmlFor="access-password">Введите служебный код:</label><input id="access-password" type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(false); }} placeholder="СЛУЖЕБНЫЙ КОД" autoComplete="off" autoFocus/>{error && <p className="win95-error">Неверный код доступа. Попробуйте ещё раз.</p>}<button type="submit">Войти в систему</button></form></div>
           </div>
-          <div className="win95-login-foot"><span>SPNP INTERNAL COMPUTER SYSTEM</span><button onClick={onExit}>Отмена</button></div>
+          <div className="win95-login-foot"><span>ВНУТРЕННЯЯ СИСТЕМА SPNP</span><button onClick={onExit}>Отмена</button></div>
         </div>
       ) : (
         <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }}>
@@ -1296,7 +1296,7 @@ function StaffPortal({ onExit }) {
               <img src={`/images/desktop/${item.icon}`} alt=""/><span>{item.label}</span>
             </button>)}
           </div>
-          <div className="win95-desktop-caption"><strong>SPIFFO NATIONAL PARK</strong><span>ADMINISTRATIVE WORKSTATION · 1993</span></div>
+          <div className="win95-desktop-caption"><strong>НАЦИОНАЛЬНЫЙ ПАРК СПИФФО</strong><span>РАБОЧАЯ СТАНЦИЯ АДМИНИСТРАЦИИ · 1993</span></div>
           {activeModule && <div className="win95-app-window">
             <div className="win95-titlebar"><span><img src={`/images/desktop/${activeModule.icon}`} alt=""/> {activeTitle}</span><div><button title="Свернуть" onClick={() => setActiveModule(null)}>_</button><button title="Закрыть" onClick={() => { setActiveModule(null); playSound(clickAudio); }}>×</button></div></div>
             <div className="win95-app-content">
@@ -1305,12 +1305,13 @@ function StaffPortal({ onExit }) {
                 : activeModule.number === '03' ? <LookoutTowers onBack={() => setActiveModule(null)} />
                 : activeModule.number === '04' ? <StaffBulletin onBack={() => setActiveModule(null)} />
                 : activeModule.number === '05' ? <PersonnelDirectory onBack={() => setActiveModule(null)} />
-                : <ParkControl onBack={() => setActiveModule(null)} />}
+                : activeModule.number === '06' ? <ParkControl onBack={() => setActiveModule(null)} />
+                : <PhotoArchive onBack={() => setActiveModule(null)} />}
             </div>
           </div>}
-          {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => setInfoPopup('')}>×</button></div><p>{infoPopup}</p><button onClick={() => setInfoPopup('')}>OK</button></div>}
-          {startOpen && <div className="win95-start-menu"><div className="win95-start-brand">WINDOWS 95 <small>SPNP EDITION</small></div><div className="win95-start-items">{modules.map((module) => <button key={module.number} onClick={() => launch(module)}><img src={`/images/desktop/${module.icon}`} alt=""/><span>{module.title}</span></button>)}<hr/><button onClick={onExit}><img src="/images/desktop/recycle-bin.png" alt=""/><span>Exit to Public Website</span></button></div></div>}
-          <div className="win95-taskbar"><button className="win95-start-button" onClick={() => setStartOpen((value) => !value)}><img src="/images/desktop/my-computer.png" alt=""/> Start</button>{activeModule && <button className="win95-task-item" onClick={() => setActiveModule(null)}>{activeModule.title}</button>}<div className="win95-tray"><span>SPNP LAN</span><span>{new Date().toLocaleDateString('ru-RU')}</span><span>09:42 AM</span></div></div>
+          {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => setInfoPopup('')}>×</button></div><p>{infoPopup}</p><button onClick={() => setInfoPopup('')}>ОК</button></div>}
+          {startOpen && <div className="win95-start-menu"><div className="win95-start-brand">WINDOWS 95 <small>ВЕРСИЯ SPNP</small></div><div className="win95-start-items">{modules.map((module) => <button key={module.number} onClick={() => launch(module)}><img src={`/images/desktop/${module.icon}`} alt=""/><span>{module.title}</span></button>)}<hr/><button onClick={onExit}><img src="/images/desktop/recycle-bin.png" alt=""/><span>Вернуться на сайт парка</span></button></div></div>}
+          <div className="win95-taskbar"><button className="win95-start-button" onClick={() => setStartOpen((value) => !value)}><img src="/images/desktop/my-computer.png" alt=""/> Пуск</button>{activeModule && <button className="win95-task-item" onClick={() => setActiveModule(null)}>{activeModule.title}</button>}<div className="win95-tray"><span>СЕТЬ SPNP</span><span>{formatParkDate(new Date().toISOString())}</span><span>09:42</span></div></div>
         </div>
       )}
     </div>

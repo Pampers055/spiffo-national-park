@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import { formatParkDate } from './parkDates';
 import './ParkManagement.css';
 
 export const DEFAULT_PARK_STATUS = [
@@ -68,7 +69,7 @@ export function ParkControl({ onBack }) {
     setSaving('');
   };
   return <section className="pm-module">
-    <div className="pm-titlebar"><span>CONTROL PANEL / PARK STATUS</span><button onClick={onBack}>×</button></div>
+    <div className="pm-titlebar"><span>ПАНЕЛЬ УПРАВЛЕНИЯ / СОСТОЯНИЕ ПАРКА</span><button onClick={onBack}>×</button></div>
     <div className="pm-content"><h2>Состояние объектов парка</h2><p>Изменения сразу отображаются на публичной странице.</p>
       {loading ? <p>Загрузка...</p> : rows.map((item) => <div className="pm-status-row" key={item.id}>
         <div className="pm-status-name"><strong>{item.label}</strong><input value={item.note || ''} aria-label={`Примечание: ${item.label}`} onChange={(e) => setRows((current) => current.map((row) => row.id === item.id ? { ...row, note: e.target.value } : row))} onBlur={() => update(item, { note: rows.find((row) => row.id === item.id)?.note || '' })} /></div>
@@ -101,7 +102,7 @@ export function StaffBulletin({ onBack }) {
   const edit = (item) => { setEditing(item.id); setForm({ title: item.title, category: item.category, body: item.body, notice_date: item.notice_date, published: item.published, internal: item.internal }); };
   const remove = async (id) => { if (!window.confirm('Удалить эту запись без возможности восстановления?')) return; const { error } = await supabase.from('park_announcements').delete().eq('id', id); setMessage(error ? error.message : 'Запись удалена.'); if (!error) load(); };
   return <section className="pm-module">
-    <div className="pm-titlebar"><span>NOTEPAD / ANNOUNCEMENT EDITOR</span><button onClick={onBack}>×</button></div>
+    <div className="pm-titlebar"><span>БЛОКНОТ / РЕДАКТОР ОБЪЯВЛЕНИЙ</span><button onClick={onBack}>×</button></div>
     <div className="pm-content"><h2>{editing ? 'Редактирование объявления' : 'Новое объявление'}</h2>
       <form className="pm-form" onSubmit={save}>
         <label>Заголовок<input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label>
@@ -112,7 +113,7 @@ export function StaffBulletin({ onBack }) {
       </form>
       {message && <p className="pm-message">{message}</p>}
       <h2 className="pm-archive-title">Архив объявлений ({items.length})</h2>
-      <div className="pm-archive">{items.map((item) => <article key={item.id}><div><small>{item.notice_date} · {item.category} · {item.internal ? 'ВНУТРЕННЕЕ' : item.published ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</small><strong>{item.title}</strong><p>{item.body}</p></div><div className="pm-archive-actions"><button onClick={() => edit(item)}>ИЗМЕНИТЬ</button><button onClick={() => remove(item.id)}>УДАЛИТЬ</button></div></article>)}</div>
+      <div className="pm-archive">{items.map((item) => <article key={item.id}><div><small>{formatParkDate(item.notice_date)} · {item.category} · {item.internal ? 'ВНУТРЕННЕЕ' : item.published ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</small><strong>{item.title}</strong><p>{item.body}</p></div><div className="pm-archive-actions"><button onClick={() => edit(item)}>ИЗМЕНИТЬ</button><button onClick={() => remove(item.id)}>УДАЛИТЬ</button></div></article>)}</div>
       <button className="pm-back" onClick={onBack}>← НАЗАД НА РАБОЧИЙ СТОЛ</button>
     </div>
   </section>;

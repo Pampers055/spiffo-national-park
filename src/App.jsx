@@ -3,6 +3,9 @@ import './App.css';
 
 import StaffPortal from './StaffPortal';
 import VisitorReviews from './VisitorReviews';
+import { PublicPhotoGallery } from './PhotoGallery';
+import SpiffoRun from './SpiffoRun';
+import { formatParkDateTime } from './parkDates';
 import { useParkStatus, usePublicAnnouncements } from './ParkManagement';
 
 const A = '/images';
@@ -164,6 +167,8 @@ function App() {
           <a href="#map">КАРТА И ОБЪЕКТЫ</a>
           <a href="#nature">ПРИРОДА</a>
           <a href="#bulletin">ОБЪЯВЛЕНИЯ</a>
+          <a href="#gallery">ФОТОГАЛЕРЕЯ</a>
+          <a href="#spiffo-run">ИГРА</a>
           <a href="#reviews">ОТЗЫВЫ</a>
         </nav>
       </header>
@@ -279,9 +284,9 @@ function App() {
               <h2>Объявления администрации</h2>
               <p className="panel-lead">Последние сообщения для посетителей парка.</p>
               <div className="notice-list">
-                {(liveAnnouncements.length ? liveAnnouncements.map((item) => ({ date: new Date(`${item.notice_date}T12:00:00`).toLocaleDateString('ru-RU'), type: item.category, title: item.title, text: item.body, id: item.id })) : PARK_NOTICES).slice(0, 3).map((notice) => (
+                {(liveAnnouncements.length ? liveAnnouncements.map((item) => ({ type: item.category, title: item.title, text: item.body, id: item.id })) : PARK_NOTICES.map(({ date, ...notice }) => notice)).slice(0, 3).map((notice) => (
                   <article className="notice-item" key={notice.id || notice.title}>
-                    <div className="notice-meta">{notice.date} <span>· {notice.type}</span></div>
+                    <div className="notice-meta"><span>{notice.type}</span></div>
                     <h3>{notice.title}</h3>
                     <p>{notice.text}</p>
                   </article>
@@ -307,7 +312,7 @@ function App() {
               <ul className="status-list">
                 {statuses.map((item) => <li key={item.id}><span className={`status-dot ${item.is_open ? 'open' : 'check'}`} /> <span className="status-label"><span>{item.label}</span>{item.note && <small>{item.note}</small>}</span><b className={item.is_open ? 'status-open-text' : 'status-closed-text'}>{item.is_open ? 'ОТКРЫТО' : 'ЗАКРЫТО'}</b></li>)}
               </ul>
-              <p className="side-small">{updatedAt ? `ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ: ${new Date(updatedAt).toLocaleString('ru-RU')}` : 'Состояние объектов уточняйте у сотрудников станции рейнджеров.'}</p>
+              <p className="side-small">{updatedAt ? `ПОСЛЕДНЕЕ ОБНОВЛЕНИЕ: ${formatParkDateTime(updatedAt)}` : 'Состояние объектов уточняйте у сотрудников станции рейнджеров.'}</p>
             </section>
 
             <section className="side-box">
@@ -358,6 +363,8 @@ function App() {
           </aside>
         </div>
 
+        <PublicPhotoGallery />
+        <SpiffoRun />
         <div className="guestbook-heading" id="reviews">
           <h2>Книга отзывов посетителей</h2>
           <p>Ваши впечатления помогают нам становиться лучше.</p>
@@ -381,7 +388,9 @@ function App() {
           <div><strong>SPIFFO NATIONAL PARK</strong><span>ОКРУГ НОКС, КЕНТУККИ</span></div>
         </div>
         <p>Сохраняем природу. Рады каждому гостю.</p>
-        <div className="footer-links"><a href="#home">НАВЕРХ</a> | <a href="#about">О ПАРКЕ</a> | <a href="#reviews">ОТЗЫВЫ</a></div>
+        <div className="footer-links"><a href="#home">НАВЕРХ</a> | <a href="#about">О ПАРКЕ</a> | <a href="#gallery">ФОТОГАЛЕРЕЯ</a>
+          <a href="#spiffo-run">ИГРА</a>
+          <a href="#reviews">ОТЗЫВЫ</a></div>
         <small>© 1993 SPIFFO NATIONAL PARK · ПРИ ПОДДЕРЖКЕ SPIFFO'S</small>
         <small className="browser-note">ЭТА СТРАНИЦА ОПТИМИЗИРОВАНА ДЛЯ NETSCAPE NAVIGATOR 2.0</small>
       </footer>
