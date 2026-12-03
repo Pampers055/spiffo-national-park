@@ -5,6 +5,7 @@ import './StaffPortal.css';
 import { supabase } from './supabase';
 import { ParkControl, StaffBulletin } from './ParkManagement';
 import { PhotoArchive } from './PhotoGallery';
+import { AdminMessageInbox } from './AdminMessages';
 import { formatParkDate } from './parkDates';
 const ACCESS_PASSWORD = 'spiffo0000';
 function DutyReportForm({ onBack }) {
@@ -1256,6 +1257,7 @@ function StaffPortal({ onExit }) {
     { number: '05', title: 'КАТАЛОГ СОТРУДНИКОВ', description: 'Каталог сотрудников парка', icon: 'folder.png' },
     { number: '06', title: 'УПРАВЛЕНИЕ ПАРКОМ', description: 'Управление состоянием объектов парка', icon: 'control-panel.png' },
     { number: '07', title: 'ФОТОАРХИВ', description: 'Загрузка фотографий в публичную галерею', icon: 'folder.png' },
+    { number: '08', title: 'ПОЧТА АДМИНИСТРАЦИИ', description: 'Сообщения от посетителей парка', icon: 'mail.svg' },
   ];
   const launch = (module) => { setActiveModule(module); setStartOpen(false); playSound(clickAudio); };
   const desktopIcons = [
@@ -1267,6 +1269,7 @@ function StaffPortal({ onExit }) {
     { label: 'Сотрудники', icon: 'folder.png', module: '05' },
     { label: 'Управление парком', icon: 'control-panel.png', module: '06' },
     { label: 'Фотоархив', icon: 'folder.png', module: '07' },
+    { label: 'Почта администрации', icon: 'mail.svg', module: '08' },
     { label: 'Интернет', icon: 'internet-explorer.png', action: () => setInfoPopup('СЕТЕВОЕ ПОДКЛЮЧЕНИЕ\nВнутренняя сеть SPNP подключена. Внешний доступ не настроен.') },
     { label: 'Календарь', icon: 'calendar.png', action: () => setInfoPopup('КАЛЕНДАРЬ ПАРКА\nРасписание мероприятий будет опубликовано в разделе объявлений.') },
     { label: 'Командная строка', icon: 'ms-dos.png', action: () => setInfoPopup('КОМАНДНАЯ СТРОКА\nSPNP> Система готова к работе. Служебные команды недоступны в демонстрационном режиме.') },
@@ -1306,7 +1309,8 @@ function StaffPortal({ onExit }) {
                 : activeModule.number === '04' ? <StaffBulletin onBack={() => setActiveModule(null)} />
                 : activeModule.number === '05' ? <PersonnelDirectory onBack={() => setActiveModule(null)} />
                 : activeModule.number === '06' ? <ParkControl onBack={() => setActiveModule(null)} />
-                : <PhotoArchive onBack={() => setActiveModule(null)} />}
+                : activeModule.number === '07' ? <PhotoArchive onBack={() => setActiveModule(null)} />
+                : <AdminMessageInbox onBack={() => setActiveModule(null)} />}
             </div>
           </div>}
           {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => setInfoPopup('')}>×</button></div><p>{infoPopup}</p><button onClick={() => setInfoPopup('')}>ОК</button></div>}

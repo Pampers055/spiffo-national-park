@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { supabase } from './supabase';
+import { PublicMessageForm } from './AdminMessages';
 import './App.css';
 
 import StaffPortal from './StaffPortal';
@@ -10,6 +12,21 @@ import { useParkStatus, usePublicAnnouncements } from './ParkManagement';
 
 const A = '/images';
 const I = '/icons';
+
+function getYouTubeEmbedUrl(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, '').toLowerCase();
+    let id = '';
+    if (host === 'youtu.be') id = url.pathname.split('/').filter(Boolean)[0] || '';
+    else if (['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+      id = url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] || '';
+    }
+    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : '';
+  } catch { return ''; }
+}
+
 
 const PARK_LOCATIONS = [
   {
@@ -75,11 +92,54 @@ function App() {
   const [spiffoMessage, setSpiffoMessage] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [selectedAnimal, setSelectedAnimal] = useState(null);
+  const [nightMode, setNightMode] = useState(() => { try { return localStorage.getItem('spnp_public_theme') === 'night'; } catch { return false; } });
+  const nightAudioRef = useRef(null);
+  const spiderClickAudioRef = useRef(null);
+  const spiderScareAudioRef = useRef(null);
+  const [spiderClicks, setSpiderClicks] = useState(0);
+  const [spiderScare, setSpiderScare] = useState(false);
+  const [leaderNickname, setLeaderNickname] = useState('');
   const [mascotVisible, setMascotVisible] = useState(false);
   const [mascotCycle, setMascotCycle] = useState(0);
   const mascotAudioRef = useRef(null);
   const { statuses, updatedAt } = useParkStatus();
   const liveAnnouncements = usePublicAnnouncements();
+
+  useEffect(() => {
+    try { localStorage.setItem('spnp_public_theme', nightMode ? 'night' : 'day'); } catch { /* local storage may be unavailable */ }
+  }, [nightMode]);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from('spiffo_scores').select('nickname,best_score').order('best_score', { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => { if (alive && data?.nickname) setLeaderNickname(data.nickname); });
+    return () => { alive = false; };
+  }, []);
+
+  const toggleNightMode = () => {
+    setNightMode((current) => !current);
+    const audio = nightAudioRef.current;
+    if (audio) { audio.currentTime = 0; audio.volume = 0.35; audio.play().catch(() => {}); }
+  };
+
+  const playSpiderClick = () => {
+    const next = spiderClicks + 1;
+    if (next >= 10) {
+      setSpiderClicks(0); setSpiderScare(true);
+      const audio = spiderScareAudioRef.current;
+      if (audio) { audio.currentTime = 0; audio.volume = 0.5; audio.play().catch(() => {}); }
+    } else {
+      setSpiderClicks(next);
+      const audio = spiderClickAudioRef.current;
+      if (audio) { audio.currentTime = 0; audio.volume = 0.35; audio.play().catch(() => {}); }
+    }
+  };
+
+  const chooseSpiffoTip = (previous) => {
+    if (leaderNickname && Math.random() < 0.22) return `А вы знали, что на первом месте в списке игроков Spiffo Run сейчас ${leaderNickname}? Поздравляем с рекордом!`;
+    const choices = spiffoTips.filter((tip) => tip !== previous);
+    return choices[Math.floor(Math.random() * choices.length)];
+  };
 
   const wildlife = [
     { id: 'deer', name: 'Белохвостый олень', image: `${A}/wildlife/deer.png`, kind: 'МЛЕКОПИТАЮЩЕЕ', habitat: 'Лесные опушки, поляны и участки с густым подлеском.', active: 'Чаще всего активен ранним утром и ближе к вечеру.', description: 'Белохвостый олень — один из наиболее заметных крупных обитателей лесов Кентукки. Обычно держится небольшими группами или поодиночке. При опасности поднимает хвост, показывая белую нижнюю сторону.', fact: 'Олени хорошо плавают и могут пересекать небольшие водоёмы.' },
@@ -104,17 +164,14 @@ function App() {
   useEffect(() => {
     const images = ['/images/mascot/spiffo-main.png', '/images/mascot/spiffo-welcome.png', '/images/mascot/spiffo-ranger.png', '/images/mascot/spiffo-head.png'];
     const show = () => {
-      setSpiffoTip((previous) => {
-        const choices = spiffoTips.filter((tip) => tip !== previous);
-        return choices[Math.floor(Math.random() * choices.length)];
-      });
+      setSpiffoTip((previous) => chooseSpiffoTip(previous));
       setSpiffoImage(images[Math.floor(Math.random() * images.length)]);
       setMascotVisible(true);
       if (mascotAudioRef.current) { mascotAudioRef.current.currentTime = 0; mascotAudioRef.current.volume = 0.35; mascotAudioRef.current.play().catch(() => {}); }
     };
     const timer = window.setTimeout(show, 60000);
     return () => window.clearTimeout(timer);
-  }, [mascotCycle]);
+  }, [mascotCycle, leaderNickname]);
 
   const toggleSound = async () => {
     if (!audioRef.current) return;
@@ -136,8 +193,11 @@ function App() {
   }
 
   return (
-    <div className="site">
+    <div className={`site ${nightMode ? 'theme-night' : ''}`}>
       <audio ref={audioRef} src="/audio/park-ambience.mp3" loop />
+      <audio ref={nightAudioRef} src="/audio/night-mode.wav" preload="auto" />
+      <audio ref={spiderClickAudioRef} src="/audio/spider-click.wav" preload="auto" />
+      <audio ref={spiderScareAudioRef} src="/audio/spider-scare.wav" preload="auto" />
       <audio ref={mascotAudioRef} src="/audio/notification.wav" preload="auto" />
 
       <div className="old-browser-bar">
@@ -154,10 +214,10 @@ function App() {
               <small>ПРИРОДА КЕНТУККИ — ДЛЯ ВСЕХ</small>
             </span>
           </a>
-          <div className="header-stamp">
+          <div className="header-tools"><div className="theme-switch" aria-label="Переключение темы"><button type="button" className={!nightMode ? 'active' : ''} onClick={() => nightMode && toggleNightMode()} aria-label="Дневная тема" title="День">☀</button><button type="button" className={nightMode ? 'active' : ''} onClick={() => !nightMode && toggleNightMode()} aria-label="Ночная тема" title="Ночь">☾</button></div><div className="header-stamp">
             <strong>ОТКРЫТ ДЛЯ ПОСЕТИТЕЛЕЙ</strong>
             <small>СЕЗОН 1993 ГОДА</small>
-          </div>
+          </div></div>
         </div>
 
         <nav className="old-nav" aria-label="Основная навигация">
@@ -170,6 +230,7 @@ function App() {
           <a href="#gallery">ФОТОГАЛЕРЕЯ</a>
           <a href="#spiffo-run">ИГРА</a>
           <a href="#reviews">ОТЗЫВЫ</a>
+          <a href="#contact-admin">СВЯЗЬ</a>
         </nav>
       </header>
 
@@ -266,7 +327,7 @@ function App() {
             </section>
 
             <section className="old-panel" id="nature">
-              <h2>Животный мир</h2>
+              <div className="wildlife-heading"><h2>Животный мир</h2><button className="hidden-spider" type="button" onClick={playSpiderClick} aria-label="Паучок"><img src="/images/mascot/spider.png" alt="Паучок"/><span>?</span></button></div>
               <p className="panel-lead">В лесах парка обитают многие виды животных. Наблюдайте за ними спокойно и с безопасного расстояния.</p>
               <div className="wildlife-old-grid">
                 {wildlife.map((animal) => <button className="wildlife-card" key={animal.id} type="button" onClick={() => setSelectedAnimal(animal)}>
@@ -284,11 +345,12 @@ function App() {
               <h2>Объявления администрации</h2>
               <p className="panel-lead">Последние сообщения для посетителей парка.</p>
               <div className="notice-list">
-                {(liveAnnouncements.length ? liveAnnouncements.map((item) => ({ type: item.category, title: item.title, text: item.body, id: item.id })) : PARK_NOTICES.map(({ date, ...notice }) => notice)).slice(0, 3).map((notice) => (
+                {(liveAnnouncements.length ? liveAnnouncements.map((item) => ({ type: item.category, title: item.title, text: item.body, video_url: item.video_url, id: item.id })) : PARK_NOTICES.map(({ date, ...notice }) => notice)).slice(0, 3).map((notice) => (
                   <article className="notice-item" key={notice.id || notice.title}>
                     <div className="notice-meta"><span>{notice.type}</span></div>
                     <h3>{notice.title}</h3>
                     <p>{notice.text}</p>
+                    {notice.video_url && (getYouTubeEmbedUrl(notice.video_url) ? <div className="announcement-video"><iframe src={getYouTubeEmbedUrl(notice.video_url)} title={notice.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <a className="announcement-external-link" href={notice.video_url} target="_blank" rel="noreferrer">ОТКРЫТЬ ВИДЕО / ССЫЛКУ</a>)}
                   </article>
                 ))}
               </div>
@@ -325,14 +387,14 @@ function App() {
               <button
                 type="button"
                 className="spiffo-toggle"
-                onClick={() => setSpiffoMessage((value) => !value)}
+                onClick={() => { setSpiffoMessage((value) => !value); setSpiffoTip((previous) => chooseSpiffoTip(previous)); }}
                 aria-expanded={spiffoMessage}
               >
                 <img src={`${A}/mascot/spiffo-head.png`} alt="Спиффо" />
                 <span>СОВЕТ ОТ СПИФФО<br /><small>НАЖМИТЕ ЗДЕСЬ!</small></span>
               </button>
               {spiffoMessage && (
-                <p className="spiffo-message">Не забудьте фотоаппарат! И, пожалуйста, не оставляйте после пикника ни крошки… кроме тех, что предназначены для Спиффо. Шутка! Не кормите животных.</p>
+                <p className="spiffo-message">{spiffoTip}</p>
               )}
             </section>
 
@@ -344,6 +406,12 @@ function App() {
                 <li><a href="#bulletin">Объявления</a></li>
                 <li><a href="#reviews">Книга отзывов</a></li>
               </ul>
+            </section>
+
+            <section className="side-box contact-shortcut">
+              <h2>Связь с администрацией</h2>
+              <p>Остались вопросы или хотите оставить сообщение?</p>
+              <a className="old-button" href="#contact-admin">НАПИСАТЬ АДМИНИСТРАЦИИ</a>
             </section>
 
             <section className="side-box sound-box">
@@ -370,7 +438,10 @@ function App() {
           <p>Ваши впечатления помогают нам становиться лучше.</p>
         </div>
         <VisitorReviews />
+        <PublicMessageForm />
       </main>
+
+      {spiderScare && <div className="spider-scare-overlay" role="dialog" aria-modal="true" aria-label="Паук" onMouseDown={(event) => { if (event.target === event.currentTarget) setSpiderScare(false); }}><button type="button" className="spider-scare-close" onClick={() => setSpiderScare(false)} aria-label="Закрыть">×</button><img src="/images/mascot/spider-scare.png" alt="Большой паук" /></div>}
 
       {mapOpen && <div className="park-map-overlay" role="dialog" aria-modal="true" aria-label="Карта парка" onMouseDown={(event) => { if (event.target === event.currentTarget) setMapOpen(false); }}>
         <div className="park-map-sheet"><div className="park-map-sheet-head"><div><strong>SPIFFO NATIONAL PARK</strong><small>ОФИЦИАЛЬНАЯ КАРТА · ОКРУГ НОКС, КЕНТУККИ</small></div><button onClick={() => setMapOpen(false)} aria-label="Закрыть карту">×</button></div><img src="/images/map.jpg" alt="Карта национального парка Спиффо"/><div className="park-map-sheet-foot">КАРТА ДЛЯ ПОСЕТИТЕЛЕЙ · 1993</div></div>
@@ -390,7 +461,8 @@ function App() {
         <p>Сохраняем природу. Рады каждому гостю.</p>
         <div className="footer-links"><a href="#home">НАВЕРХ</a> | <a href="#about">О ПАРКЕ</a> | <a href="#gallery">ФОТОГАЛЕРЕЯ</a>
           <a href="#spiffo-run">ИГРА</a>
-          <a href="#reviews">ОТЗЫВЫ</a></div>
+          <a href="#reviews">ОТЗЫВЫ</a>
+          <a href="#contact-admin">СВЯЗЬ</a></div>
         <small>© 1993 SPIFFO NATIONAL PARK · ПРИ ПОДДЕРЖКЕ SPIFFO'S</small>
         <small className="browser-note">ЭТА СТРАНИЦА ОПТИМИЗИРОВАНА ДЛЯ NETSCAPE NAVIGATOR 2.0</small>
       </footer>

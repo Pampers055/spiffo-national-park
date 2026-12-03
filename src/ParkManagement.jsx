@@ -83,7 +83,7 @@ export function ParkControl({ onBack }) {
 }
 
 export function StaffBulletin({ onBack }) {
-  const blank = { title: '', category: 'ОБЪЯВЛЕНИЕ', body: '', notice_date: new Date().toISOString().slice(0, 10), published: true, internal: false };
+  const blank = { title: '', category: 'ОБЪЯВЛЕНИЕ', body: '', video_url: '', notice_date: new Date().toISOString().slice(0, 10), published: true, internal: false };
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState(null);
@@ -99,7 +99,7 @@ export function StaffBulletin({ onBack }) {
     else { setMessage('Запись сохранена.'); setForm(blank); setEditing(null); await load(); }
     setBusy(false);
   };
-  const edit = (item) => { setEditing(item.id); setForm({ title: item.title, category: item.category, body: item.body, notice_date: item.notice_date, published: item.published, internal: item.internal }); };
+  const edit = (item) => { setEditing(item.id); setForm({ title: item.title, category: item.category, body: item.body, video_url: item.video_url || '', notice_date: item.notice_date, published: item.published, internal: item.internal }); };
   const remove = async (id) => { if (!window.confirm('Удалить эту запись без возможности восстановления?')) return; const { error } = await supabase.from('park_announcements').delete().eq('id', id); setMessage(error ? error.message : 'Запись удалена.'); if (!error) load(); };
   return <section className="pm-module">
     <div className="pm-titlebar"><span>БЛОКНОТ / РЕДАКТОР ОБЪЯВЛЕНИЙ</span><button onClick={onBack}>×</button></div>
@@ -108,12 +108,13 @@ export function StaffBulletin({ onBack }) {
         <label>Заголовок<input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}/></label>
         <div className="pm-form-grid"><label>Категория<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}><option>ОБЪЯВЛЕНИЕ</option><option>ВАЖНО</option><option>ПРИРОДА</option><option>МЕРОПРИЯТИЕ</option><option>РАБОТА ПАРКА</option></select></label><label>Дата<input type="date" required value={form.notice_date} onChange={(e) => setForm({ ...form, notice_date: e.target.value })}/></label></div>
         <label>Текст<textarea required rows="4" maxLength={3000} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })}/></label>
+        <label>Ссылка на видео или YouTube<input type="url" maxLength={500} value={form.video_url} onChange={(e) => setForm({ ...form, video_url: e.target.value })} placeholder="https://www.youtube.com/watch?v=..."/><small>Если указать ссылку YouTube, видео появится прямо в объявлении.</small></label>
         <div className="pm-checks"><label><input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })}/> Опубликовано</label><label><input type="checkbox" checked={form.internal} onChange={(e) => setForm({ ...form, internal: e.target.checked })}/> Только для сотрудников</label></div>
         <div className="pm-actions"><button disabled={busy}>{busy ? 'СОХРАНЕНИЕ...' : editing ? 'СОХРАНИТЬ ИЗМЕНЕНИЯ' : 'ОПУБЛИКОВАТЬ'}</button><button type="button" onClick={() => { setEditing(null); setForm(blank); }}>СБРОСИТЬ</button></div>
       </form>
       {message && <p className="pm-message">{message}</p>}
       <h2 className="pm-archive-title">Архив объявлений ({items.length})</h2>
-      <div className="pm-archive">{items.map((item) => <article key={item.id}><div><small>{formatParkDate(item.notice_date)} · {item.category} · {item.internal ? 'ВНУТРЕННЕЕ' : item.published ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</small><strong>{item.title}</strong><p>{item.body}</p></div><div className="pm-archive-actions"><button onClick={() => edit(item)}>ИЗМЕНИТЬ</button><button onClick={() => remove(item.id)}>УДАЛИТЬ</button></div></article>)}</div>
+      <div className="pm-archive">{items.map((item) => <article key={item.id}><div><small>{formatParkDate(item.notice_date)} · {item.category} · {item.internal ? 'ВНУТРЕННЕЕ' : item.published ? 'ОПУБЛИКОВАНО' : 'ЧЕРНОВИК'}</small><strong>{item.title}</strong><p>{item.body}</p>{item.video_url && <p><a href={item.video_url} target="_blank" rel="noreferrer">ОТКРЫТЬ ВИДЕО</a></p>}</div><div className="pm-archive-actions"><button onClick={() => edit(item)}>ИЗМЕНИТЬ</button><button onClick={() => remove(item.id)}>УДАЛИТЬ</button></div></article>)}</div>
       <button className="pm-back" onClick={onBack}>← НАЗАД НА РАБОЧИЙ СТОЛ</button>
     </div>
   </section>;
