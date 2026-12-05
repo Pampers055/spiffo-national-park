@@ -6,9 +6,12 @@ import { supabase } from './supabase';
 import { ParkControl, StaffBulletin } from './ParkManagement';
 import { PhotoArchive } from './PhotoGallery';
 import { AdminMessageInbox } from './AdminMessages';
-import { formatParkDate } from './parkDates';
+import { formatParkDate, formatActualDate } from './parkDates';
+import StaffArchive from './StaffArchive';
+import StaffTrainingVideo from './StaffTrainingVideo';
+import SpiffoExe from './SpiffoExe';
 const ACCESS_PASSWORD = 'spiffo0000';
-function DutyReportForm({ onBack }) {
+function DutyReportForm({ onBack, onReportSent }) {
   const [form, setForm] = useState({
     ranger_name: '',
     report_date: new Date().toISOString().slice(0, 10),
@@ -69,6 +72,7 @@ function DutyReportForm({ onBack }) {
 
 
     setSavedReport(reportId);
+    onReportSent?.();
   };
 
   if (savedReport) {
@@ -175,12 +179,18 @@ function DutyReportForm({ onBack }) {
 
         <label>
           ПОГОДНЫЕ УСЛОВИЯ
-          <input
-            name="weather"
-            value={form.weather}
-            onChange={updateField}
-            placeholder="ЯСНО, ОБЛАЧНО, ДОЖДЬ..."
-          />
+          <select name="weather" value={form.weather} onChange={updateField}>
+            <option value="">ВЫБЕРИТЕ ПОГОДУ</option>
+            <option value="Ясно">ЯСНО</option>
+            <option value="Переменная облачность">ПЕРЕМЕННАЯ ОБЛАЧНОСТЬ</option>
+            <option value="Облачно">ОБЛАЧНО</option>
+            <option value="Пасмурно">ПАСМУРНО</option>
+            <option value="Небольшой дождь">НЕБОЛЬШОЙ ДОЖДЬ</option>
+            <option value="Дождь">ДОЖДЬ</option>
+            <option value="Гроза">ГРОЗА</option>
+            <option value="Туман">ТУМАН</option>
+            <option value="Снег">СНЕГ</option>
+          </select>
         </label>
 
         <label>
@@ -926,7 +936,7 @@ function PersonnelDirectory({ onBack }) {
 
           <div className="personnel-record-grid">
             <div><small>ТАБЕЛЬНЫЙ НОМЕР</small><strong>{selectedProfile.employee_id}</strong></div>
-            <div><small>ДАТА РОЖДЕНИЯ</small><strong>{selectedProfile.date_of_birth ? formatParkDate(selectedProfile.date_of_birth) : 'НЕ УКАЗАНО'}</strong></div>
+            <div><small>ДАТА РОЖДЕНИЯ</small><strong>{selectedProfile.date_of_birth ? formatActualDate(selectedProfile.date_of_birth) : 'НЕ УКАЗАНО'}</strong></div>
             <div><small>ГРУППА КРОВИ</small><strong>{selectedProfile.blood_type || 'НЕ УКАЗАНО'}</strong></div>
             <div><small>ДАТА ПРИЁМА НА РАБОТУ</small><strong>{selectedProfile.employment_date ? formatParkDate(selectedProfile.employment_date) : 'НЕ УКАЗАНО'}</strong></div>
             <div><small>МЕСТО СЛУЖБЫ</small><strong>{selectedProfile.assigned_location || 'НЕ НАЗНАЧЕНО'}</strong></div>
@@ -1230,97 +1240,212 @@ function ServerError({ onBack }) {
 
 function StaffPortal({ onExit }) {
   const [password, setPassword] = useState('');
-  const [authenticated, setAuthenticated] = useState(false);
+  const [screen, setScreen] = useState('boot');
   const [error, setError] = useState(false);
   const [activeModule, setActiveModule] = useState(null);
   const [startOpen, setStartOpen] = useState(false);
   const [infoPopup, setInfoPopup] = useState('');
-  const terminalAudio = useRef(null);
-  const clickAudio = useRef(null);
-  const playSound = (audioRef) => {
-    if (!audioRef.current) return;
-    audioRef.current.volume = 0.18;
-    audioRef.current.currentTime = 0;
-    audioRef.current.play().catch(() => {});
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [gameOpen, setGameOpen] = useState(false);
+  const [spiffoBubble, setSpiffoBubble] = useState('');
+  const [spiffoBounce, setSpiffoBounce] = useState(false);
+  const [windowPosition, setWindowPosition] = useState(null);
+  const [windowDrag, setWindowDrag] = useState(null);
+  const [draggedIcon, setDraggedIcon] = useState(null);
+  const [iconOrder, setIconOrder] = useState(null);
+  const soundRefs = useRef({});
+  const loadingTimer = useRef(null);
+
+  const playSound = (name, volume = 0.22) => {
+    const audio = soundRefs.current[name];
+    if (!audio) return;
+    audio.volume = volume;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
   };
+
+  useEffect(() => {
+    playSound('startup', 0.32);
+    const biosTimer = window.setTimeout(() => { setScreen('splash'); playSound('terminalOpen', 0.24); }, 3000);
+    const splashTimer = window.setTimeout(() => setScreen('login'), 5100);
+    return () => { window.clearTimeout(biosTimer); window.clearTimeout(splashTimer); };
+  }, []);
+
+  useEffect(() => () => window.clearInterval(loadingTimer.current), []);
+
   const handleLogin = (event) => {
     event.preventDefault();
     if (password === ACCESS_PASSWORD) {
-      setAuthenticated(true); setError(false); setPassword(''); playSound(terminalAudio);
-    } else { setError(true); setPassword(''); playSound(clickAudio); }
+      setError(false);
+      setPassword('');
+      setScreen('loading');
+      playSound('login', 0.32);
+      let progress = 0;
+      loadingTimer.current = window.setInterval(() => {
+        progress += 10;
+        setLoadingProgress(progress);
+        if (progress >= 100) {
+          window.clearInterval(loadingTimer.current);
+          setTimeout(() => setScreen('desktop'), 260);
+        }
+      }, 105);
+    } else {
+      setError(true);
+      setPassword('');
+      playSound('error', 0.3);
+    }
   };
+
   const modules = [
-    { number: '01', title: 'НОВЫЙ ОТЧЁТ', description: 'Создать новый отчёт о дежурстве', icon: 'notepad.png' },
-    { number: '02', title: 'АРХИВ ОТЧЁТОВ', description: 'Архив отчётов рейнджеров', icon: 'folder.png' },
-    { number: '03', title: 'СМОТРОВЫЕ ВЫШКИ', description: 'Сведения о смотровых вышках', icon: 'my-computer.png' },
-    { number: '04', title: 'ОБЪЯВЛЕНИЯ', description: 'Объявления и архив публикаций', icon: 'notepad.png' },
-    { number: '05', title: 'КАТАЛОГ СОТРУДНИКОВ', description: 'Каталог сотрудников парка', icon: 'folder.png' },
-    { number: '06', title: 'УПРАВЛЕНИЕ ПАРКОМ', description: 'Управление состоянием объектов парка', icon: 'control-panel.png' },
-    { number: '07', title: 'ФОТОАРХИВ', description: 'Загрузка фотографий в публичную галерею', icon: 'folder.png' },
-    { number: '08', title: 'ПОЧТА АДМИНИСТРАЦИИ', description: 'Сообщения от посетителей парка', icon: 'mail.svg' },
+    { number: '01', title: 'НОВЫЙ ОТЧЁТ', description: 'Создать новый отчёт о дежурстве', icon: 'reports.png' },
+    { number: '02', title: 'АРХИВ ОТЧЁТОВ', description: 'Архив отчётов рейнджеров', icon: 'archives.png' },
+    { number: '03', title: 'СМОТРОВЫЕ ВЫШКИ', description: 'Сведения о смотровых вышках', icon: 'map.png' },
+    { number: '04', title: 'ОБЪЯВЛЕНИЯ', description: 'Объявления и архив публикаций', icon: 'messages.png' },
+    { number: '05', title: 'КАТАЛОГ СОТРУДНИКОВ', description: 'Каталог сотрудников парка', icon: 'personnel.png' },
+    { number: '06', title: 'УПРАВЛЕНИЕ ПАРКОМ', description: 'Управление состоянием объектов парка', icon: 'equipment.png' },
+    { number: '07', title: 'ФОТОАРХИВ', description: 'Загрузка фотографий в публичную галерею', icon: 'archives.png' },
+    { number: '08', title: 'ПОЧТА АДМИНИСТРАЦИИ', description: 'Сообщения от посетителей парка', icon: 'messages.png' },
+    { number: '09', title: 'АРХИВ СОТРУДНИКОВ', description: 'Личные документы и записи персонала', icon: 'archives.png' },
+    { number: '10', title: 'УЧЕБНОЕ ВИДЕО', description: 'Вводный курс для сотрудников', icon: 'training.png' },
   ];
-  const launch = (module) => { setActiveModule(module); setStartOpen(false); playSound(clickAudio); };
-  const desktopIcons = [
-    { label: 'Мой компьютер', icon: 'my-computer.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
-    { label: 'Отчёт о дежурстве', icon: 'notepad.png', module: '01' },
-    { label: 'Архив отчётов', icon: 'folder.png', module: '02' },
-    { label: 'Смотровые вышки', icon: 'my-computer.png', module: '03' },
-    { label: 'Объявления', icon: 'notepad.png', module: '04' },
-    { label: 'Сотрудники', icon: 'folder.png', module: '05' },
-    { label: 'Управление парком', icon: 'control-panel.png', module: '06' },
-    { label: 'Фотоархив', icon: 'folder.png', module: '07' },
-    { label: 'Почта администрации', icon: 'mail.svg', module: '08' },
-    { label: 'Интернет', icon: 'internet-explorer.png', action: () => setInfoPopup('СЕТЕВОЕ ПОДКЛЮЧЕНИЕ\nВнутренняя сеть SPNP подключена. Внешний доступ не настроен.') },
-    { label: 'Календарь', icon: 'calendar.png', action: () => setInfoPopup('КАЛЕНДАРЬ ПАРКА\nРасписание мероприятий будет опубликовано в разделе объявлений.') },
-    { label: 'Командная строка', icon: 'ms-dos.png', action: () => setInfoPopup('КОМАНДНАЯ СТРОКА\nSPNP> Система готова к работе. Служебные команды недоступны в демонстрационном режиме.') },
-    { label: 'Рисование', icon: 'paint.png', action: () => setInfoPopup('РИСОВАНИЕ\nГрафический редактор пока не подключён к архиву изображений.') },
-    { label: 'Принтер', icon: 'printer.png', action: () => setInfoPopup('ПРИНТЕР ГОТОВ\nОчередь печати пуста.') },
-    { label: 'Корзина', icon: 'recycle-bin.png', action: () => setInfoPopup('Корзина пуста.') },
+  const launch = (module) => {
+    if (!module) return;
+    setActiveModule(module);
+    setGameOpen(false);
+    setWindowPosition(null);
+    setStartOpen(false);
+    playSound('open', 0.22);
+  };
+
+  const baseIcons = [
+    { label: 'Мой компьютер', icon: 'equipment.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
+    { label: 'Отчёт о дежурстве', icon: 'reports.png', module: '01' },
+    { label: 'Архив отчётов', icon: 'archives.png', module: '02' },
+    { label: 'Смотровые вышки', icon: 'map.png', module: '03' },
+    { label: 'Объявления', icon: 'messages.png', module: '04' },
+    { label: 'Сотрудники', icon: 'personnel.png', module: '05' },
+    { label: 'Управление парком', icon: 'equipment.png', module: '06' },
+    { label: 'Фотоархив', icon: 'archives.png', module: '07' },
+    { label: 'Почта администрации', icon: 'messages.png', module: '08' },
+    { label: 'Архив сотрудников', icon: 'archives.png', module: '09' },
+    { label: 'Учебный диск', icon: 'training.png', module: '10' },
+    { label: 'Корзина', icon: 'folder.png', action: () => setInfoPopup('КОРЗИНА\nВ корзине нет файлов.') },
   ];
+  const desktopIcons = iconOrder || baseIcons;
   const activeTitle = activeModule?.title || 'РАБОЧАЯ СТАНЦИЯ SPNP';
+
+  const tutorial = [
+    'Привет! Я Спиффо. Сначала открой значок «Сотрудники» и создай своё личное дело. Без него каталог не сможет связать записи с тобой.',
+    'Теперь отчёты. Открой «Отчёт о дежурстве»: выбери вышку, дату и время смены, укажи погоду, температуру и оставь заметки о состоянии территории.',
+    'Все отправленные записи попадают в «Архив отчётов». Там можно искать отчёты по имени, номеру вышки и дате. Не забывай проверять записи предыдущей смены!',
+    'В «Архиве сотрудников» лежат памятки, личные записки, черновики и документы прежних работников. Остальные программы отвечают за объявления, фотографии, состояние объектов и сообщения посетителей.',
+  ];
+  const randomTips = [
+    'Проверь снаряжение перед выходом на маршрут. Особенно батарейки для рации.',
+    'Бери фонарик, будь вежлив с посетителями и не забывай закрывать служебные двери.',
+    'Если заметил повреждённый указатель, внеси это в отчёт.',
+    'На второй вышке прохладнее, чем кажется. Возьми куртку.',
+    'Пожалуйста, не оставляй кружку на столе администрации. Дэш всё видит.',
+    'Проверь журнал предыдущей смены перед тем, как заступить на дежурство.',
+    'Не забудь вернуть ключи на место. Мы уже искали их один раз. Этого достаточно.',
+  ];
+  const showSpiffoTip = () => {
+    let step = 0;
+    try { step = Number(localStorage.getItem('spnp_spiffo_tutorial_step') || 0); } catch { /* storage may be disabled */ }
+    if (step < tutorial.length) {
+      setSpiffoBubble(tutorial[step]);
+      try { localStorage.setItem('spnp_spiffo_tutorial_step', String(step + 1)); } catch { /* storage may be disabled */ }
+    } else {
+      setSpiffoBubble(randomTips[Math.floor(Math.random() * randomTips.length)]);
+    }
+    setSpiffoBounce(true);
+    playSound('notification', 0.24);
+    window.setTimeout(() => setSpiffoBounce(false), 480);
+  };
+
+  const handleWindowPointerDown = (event) => {
+    if (event.target.closest('button')) return;
+    const rect = event.currentTarget.closest('.win95-app-window')?.getBoundingClientRect();
+    if (!rect) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setWindowDrag({ x: event.clientX, y: event.clientY, left: rect.left, top: rect.top });
+  };
+  const handleDesktopPointerMove = (event) => {
+    if (!windowDrag) return;
+    setWindowPosition({ left: Math.max(0, windowDrag.left + event.clientX - windowDrag.x), top: Math.max(0, windowDrag.top + event.clientY - windowDrag.y) });
+  };
+  const reorderIcon = (targetLabel) => {
+    if (!draggedIcon || draggedIcon === targetLabel) return;
+    const next = [...desktopIcons];
+    const from = next.findIndex((item) => item.label === draggedIcon);
+    const to = next.findIndex((item) => item.label === targetLabel);
+    if (from < 0 || to < 0) return;
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setIconOrder(next);
+    setDraggedIcon(null);
+  };
 
   return (
     <div className="terminal-page win95-page">
-      <audio ref={terminalAudio} src="/audio/terminal-open.wav" preload="auto" />
-      <audio ref={clickAudio} src="/audio/button-click.wav" preload="auto" />
-      {!authenticated ? (
+      {[
+        ['startup', 'startup.wav'], ['terminalOpen', 'terminal-open.wav'], ['login', 'login.wav'],
+        ['click', 'click.wav'], ['button', 'button-click.wav'], ['open', 'open.wav'],
+        ['close', 'close.wav'], ['error', 'error.wav'], ['notification', 'notification.wav'],
+        ['reportSent', 'report-sent.wav'],
+      ].map(([key, file]) => <audio key={key} ref={(element) => { soundRefs.current[key] = element; }} src={`/audio/${file}`} preload="auto" />)}
+      {screen === 'boot' && <div className="win95-boot-screen">
+        <div className="win95-bios-brand">PHOENIXBIOS 4.0 RELEASE 6.0</div>
+        <div className="win95-bios-copy">SPNP ADMINISTRATION WORKSTATION<br/>COPYRIGHT (C) 1985-1993 PHOENIX TECHNOLOGIES LTD.<br/><br/>CPU: INTEL 486 DX2<br/>MEMORY TEST: 16384K OK<br/>PRIMARY MASTER: SPNP SYSTEM DRIVE<br/>SECONDARY MASTER: NOT INSTALLED<br/><br/>SYSTEM CHECK ................. PASSED<br/>KEYBOARD ..................... OK<br/>SERIAL PORTS ................. OK<br/>RTC / CMOS ................... OK<br/>LOADING SPNP SYSTEM FILES .... OK</div>
+        <div className="win95-bios-bottom">PRESS DEL TO ENTER SETUP <span>STARTING WINDOWS...</span></div>
+      </div>}
+      {screen === 'splash' && <div className="win95-splash-screen"><div className="win95-splash-logo"><span className="win95-splash-flag"><i/><i/><i/><i/></span><strong>Microsoft</strong><b>Windows 95</b></div><small>© 1981-1995 Microsoft Corporation</small><span className="win95-splash-status">Запуск системы...</span></div>}
+      {screen === 'login' && <div className="win95-login-stage">
         <div className="win95-login-window">
-          <div className="win95-titlebar"><span><img src="/images/desktop/my-computer.png" alt=""/> Spiffo National Park — Доступ сотрудников</span><button onClick={onExit}>×</button></div>
+          <div className="win95-titlebar"><span><img src="/images/desktop/personnel.png" alt=""/> Spiffo National Park - Доступ сотрудников</span><button onClick={onExit}>×</button></div>
           <div className="win95-login-body">
             <img className="win95-login-mascot" src="/images/mascot/spiffo-ranger.png" alt="Спиффо-рейнджер" />
-            <div className="win95-login-copy"><h1>Добро пожаловать!</h1><p>Этот компьютер предназначен для сотрудников Spiffo National Park.</p><form onSubmit={handleLogin}><label htmlFor="access-password">Введите служебный код:</label><input id="access-password" type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(false); }} placeholder="СЛУЖЕБНЫЙ КОД" autoComplete="off" autoFocus/>{error && <p className="win95-error">Неверный код доступа. Попробуйте ещё раз.</p>}<button type="submit">Войти в систему</button></form></div>
+            <div className="win95-login-copy"><h1>Добро пожаловать!</h1><p>Этот компьютер предназначен для сотрудников Spiffo National Park.</p><form onSubmit={handleLogin}><label htmlFor="access-password">Введите служебный код:</label><input id="access-password" type="password" value={password} onChange={(event) => { setPassword(event.target.value); setError(false); }} placeholder="СЛУЖЕБНЫЙ КОД" autoComplete="off" autoFocus/><div className="win95-login-actions"><button type="submit">Войти в систему</button></div>{error && <p className="win95-error">Неверный код доступа. Попробуйте ещё раз.</p>}</form></div>
           </div>
           <div className="win95-login-foot"><span>ВНУТРЕННЯЯ СИСТЕМА SPNP</span><button onClick={onExit}>Отмена</button></div>
+          {helpOpen && <div className="win95-help-popover"><button onClick={() => setHelpOpen(false)}>×</button><strong>СПРАВКА</strong><p>Спроси у Дэша.</p></div>}
         </div>
-      ) : (
-        <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }}>
-          <div className="win95-desktop-icons">
-            {desktopIcons.map((item) => <button className="win95-desktop-icon" key={item.label} onDoubleClick={() => item.module ? launch(modules.find((module) => module.number === item.module)) : item.action?.()} onClick={() => playSound(clickAudio)}>
-              <img src={`/images/desktop/${item.icon}`} alt=""/><span>{item.label}</span>
-            </button>)}
+        <button className="win95-help-icon" type="button" aria-label="Подсказка" onClick={() => { setHelpOpen((value) => !value); playSound('button', 0.18); }}><span>?</span><small>Справка</small></button>
+      </div>}
+      {screen === 'loading' && <div className="win95-loading-screen"><img src="/images/mascot/spiffo.png" alt="Спиффо"/><strong>ЗАГРУЗКА РАБОЧЕГО СТОЛА</strong><span>ПОДГОТОВКА СЛУЖЕБНЫХ ПРИЛОЖЕНИЙ...</span><div className="win95-loading-track"><i style={{ width: `${loadingProgress}%` }}/></div><small>{loadingProgress}%</small></div>}
+      {screen === 'desktop' && <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }} onPointerMove={handleDesktopPointerMove} onPointerUp={() => setWindowDrag(null)} onPointerCancel={() => setWindowDrag(null)}>
+        <div className="win95-desktop-icons">
+          {desktopIcons.map((item) => <button draggable className="win95-desktop-icon" key={item.label} onDragStart={() => setDraggedIcon(item.label)} onDragOver={(event) => event.preventDefault()} onDrop={() => reorderIcon(item.label)} onDragEnd={() => setDraggedIcon(null)} onDoubleClick={() => { if (item.module) launch(modules.find((module) => module.number === item.module)); else { playSound('open', 0.2); item.action?.(); } }} onClick={() => playSound('click', 0.12)}>
+            <img src={`/images/desktop/${item.icon}`} alt=""/><span>{item.label}</span>
+          </button>)}
+        </div>
+        <div className="win95-desktop-caption"><strong>НАЦИОНАЛЬНЫЙ ПАРК СПИФФО</strong><span>РАБОЧАЯ СТАНЦИЯ АДМИНИСТРАЦИИ · 1993</span></div>
+        {activeModule && <div className="win95-app-window" style={windowPosition ? { left: windowPosition.left, top: windowPosition.top, transform: 'none' } : undefined}>
+          <div className="win95-titlebar" onPointerDown={handleWindowPointerDown} onPointerUp={() => setWindowDrag(null)}><span><img src={`/images/desktop/${activeModule.icon}`} alt=""/> {activeTitle}</span><div><button title="Свернуть" onClick={() => { setActiveModule(null); setWindowPosition(null); playSound('close', 0.2); }}>_</button><button title="Закрыть" onClick={() => { setActiveModule(null); setWindowPosition(null); setGameOpen(false); playSound('close', 0.2); }}>×</button></div></div>
+          <div className="win95-app-content" onClick={(event) => { if (event.target.closest('button')) playSound('click', 0.1); }}>
+            {activeModule.number === '01' ? <DutyReportForm onBack={() => setActiveModule(null)} onReportSent={() => playSound('reportSent', 0.28)} />
+              : activeModule.number === '02' ? <ReportArchive onBack={() => setActiveModule(null)} />
+              : activeModule.number === '03' ? <LookoutTowers onBack={() => setActiveModule(null)} />
+              : activeModule.number === '04' ? <StaffBulletin onBack={() => setActiveModule(null)} />
+              : activeModule.number === '05' ? <PersonnelDirectory onBack={() => setActiveModule(null)} />
+              : activeModule.number === '06' ? <ParkControl onBack={() => setActiveModule(null)} />
+              : activeModule.number === '07' ? <PhotoArchive onBack={() => setActiveModule(null)} />
+              : activeModule.number === '08' ? <AdminMessageInbox onBack={() => setActiveModule(null)} />
+              : activeModule.number === '09' ? <><div style={{ display: gameOpen ? 'none' : 'block' }}><StaffArchive onLaunchGame={() => setGameOpen(true)} /></div>{gameOpen && <SpiffoExe onExit={() => setGameOpen(false)} />}</>
+              : <StaffTrainingVideo onBack={() => setActiveModule(null)} />}
           </div>
-          <div className="win95-desktop-caption"><strong>НАЦИОНАЛЬНЫЙ ПАРК СПИФФО</strong><span>РАБОЧАЯ СТАНЦИЯ АДМИНИСТРАЦИИ · 1993</span></div>
-          {activeModule && <div className="win95-app-window">
-            <div className="win95-titlebar"><span><img src={`/images/desktop/${activeModule.icon}`} alt=""/> {activeTitle}</span><div><button title="Свернуть" onClick={() => setActiveModule(null)}>_</button><button title="Закрыть" onClick={() => { setActiveModule(null); playSound(clickAudio); }}>×</button></div></div>
-            <div className="win95-app-content">
-              {activeModule.number === '01' ? <DutyReportForm onBack={() => setActiveModule(null)} />
-                : activeModule.number === '02' ? <ReportArchive onBack={() => setActiveModule(null)} />
-                : activeModule.number === '03' ? <LookoutTowers onBack={() => setActiveModule(null)} />
-                : activeModule.number === '04' ? <StaffBulletin onBack={() => setActiveModule(null)} />
-                : activeModule.number === '05' ? <PersonnelDirectory onBack={() => setActiveModule(null)} />
-                : activeModule.number === '06' ? <ParkControl onBack={() => setActiveModule(null)} />
-                : activeModule.number === '07' ? <PhotoArchive onBack={() => setActiveModule(null)} />
-                : <AdminMessageInbox onBack={() => setActiveModule(null)} />}
-            </div>
-          </div>}
-          {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => setInfoPopup('')}>×</button></div><p>{infoPopup}</p><button onClick={() => setInfoPopup('')}>ОК</button></div>}
-          {startOpen && <div className="win95-start-menu"><div className="win95-start-brand">WINDOWS 95 <small>ВЕРСИЯ SPNP</small></div><div className="win95-start-items">{modules.map((module) => <button key={module.number} onClick={() => launch(module)}><img src={`/images/desktop/${module.icon}`} alt=""/><span>{module.title}</span></button>)}<hr/><button onClick={onExit}><img src="/images/desktop/recycle-bin.png" alt=""/><span>Вернуться на сайт парка</span></button></div></div>}
-          <div className="win95-taskbar"><button className="win95-start-button" onClick={() => setStartOpen((value) => !value)}><img src="/images/desktop/my-computer.png" alt=""/> Пуск</button>{activeModule && <button className="win95-task-item" onClick={() => setActiveModule(null)}>{activeModule.title}</button>}<div className="win95-tray"><span>СЕТЬ SPNP</span><span>{formatParkDate(new Date().toISOString())}</span><span>09:42</span></div></div>
+        </div>}
+        {infoPopup && <div className="win95-info-window"><div className="win95-titlebar"><span>Информация системы</span><button onClick={() => { setInfoPopup(''); playSound('close', 0.18); }}>×</button></div><p>{infoPopup}</p><button onClick={() => { setInfoPopup(''); playSound('close', 0.18); }}>ОК</button></div>}
+        {startOpen && <div className="win95-start-menu"><div className="win95-start-brand">WINDOWS 95 <small>ВЕРСИЯ SPNP</small></div><div className="win95-start-items">{modules.map((module) => <button key={module.number} onClick={() => launch(module)}><img src={`/images/desktop/${module.icon}`} alt=""/><span>{module.title}</span></button>)}<hr/><button onClick={onExit}><img src="/images/desktop/spiffo.png" alt=""/><span>Вернуться на сайт парка</span></button></div></div>}
+        <div className="win95-spiffo-helper">
+          {spiffoBubble && <div className="win95-spiffo-bubble"><button onClick={() => setSpiffoBubble('')}>×</button>{spiffoBubble}</div>}
+          <button className={`win95-spiffo-button ${spiffoBounce ? 'is-bouncing' : ''}`} onClick={showSpiffoTip} title="Спросить Спиффо"><img src="/images/mascot/spiffo.png" alt="Спиффо"/></button>
         </div>
-      )}
+        <div className="win95-taskbar"><button className="win95-start-button" onClick={() => { setStartOpen((value) => !value); playSound('button', 0.16); }}>Пуск</button>{activeModule && <button className="win95-task-item" onClick={() => { setActiveModule(null); playSound('close', 0.18); }}>{activeModule.title}</button>}<div className="win95-tray"><span>СЕТЬ SPNP</span><span>{formatParkDate(new Date().toISOString())}</span><span>09:42</span></div></div>
+      </div>}
     </div>
   );
 }
-
 export default StaffPortal;
 
