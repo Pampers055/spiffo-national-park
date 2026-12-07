@@ -41,7 +41,7 @@ const documents = [
   { id:'d36', folder:'staff', title:'ПОСЛЕДНЯЯ_ЗАПИСКА_РОНА.TXT', author:'Рон Шелтон', date:'1993', type:'ЛИЧНОЕ', body:'Мастерская проверена. Инструменты пересчитаны. Генератор отключён согласно инструкции. Ключи оставлены в запечатанном конверте на станции.\n\nЕсли кто-то продолжит работу здесь, не выбрасывайте старый журнал Уолтера. В нём больше полезного, чем кажется.\n\nРон.' },
 ];
 
-export default function StaffArchive({ onLaunchGame }) {
+export default function StaffArchive() {
   const [folder, setFolder] = useState('daily');
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState('');
@@ -54,7 +54,6 @@ export default function StaffArchive({ onLaunchGame }) {
     {selected ? <div className="staff-archive-document"><div className="staff-archive-docbar"><span>{selected.title}</span><button onClick={() => setSelected(null)}>ЗАКРЫТЬ</button></div><div className="staff-archive-docmeta"><span>АВТОР: {selected.author}</span><span>ДАТА: {selected.date}</span><span>ТИП: {selected.type}</span></div><pre>{selected.body}</pre><button className="terminal-submit" onClick={() => setSelected(null)}>← К СПИСКУ ФАЙЛОВ</button></div> : <>
       <div className="staff-archive-address"><span>Адрес:</span><input readOnly value="C:\SPNP\STAFF\ARCHIVE" /></div><div className="staff-archive-toolbar"><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск в архиве"/><button className={folder === 'all' ? 'is-active' : ''} onClick={() => setFolder('all')}>Все файлы</button></div>
       <div className="staff-archive-layout"><nav className="staff-archive-folders">{folders.map((item) => <button key={item.id} className={folder === item.id ? 'is-active' : ''} onClick={() => setFolder(item.id)}><span className="staff-folder-icon">📁</span><span>{item.name}</span></button>)}</nav><section className="staff-archive-files"><div className="staff-archive-folder-note">{folders.find((item) => item.id === folder)?.note || 'Все доступные документы архива.'}</div>{visible.map((doc) => <button className="staff-archive-file" key={doc.id} onClick={() => setSelected(doc)}><span className="staff-file-icon" aria-hidden="true">TXT</span><span className="staff-file-name"><strong>{doc.title}</strong><small>{doc.author} · {doc.date}</small></span><span className="staff-file-type">{doc.type}</span></button>)}{visible.length === 0 && <p className="staff-archive-empty">В ЭТОЙ ПАПКЕ НИЧЕГО НЕ НАЙДЕНО.</p>}
-      {(folder === 'personal' || folder === 'all') && <button className="staff-secret-file" onClick={onLaunchGame}><span>▣</span><strong>SPiFFO.EXE</strong><small>неизвестный исполняемый файл · 148 КБ</small></button>}
       </section></div>
     </>}
   </div>;

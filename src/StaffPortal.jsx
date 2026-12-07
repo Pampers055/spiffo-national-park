@@ -9,8 +9,8 @@ import { AdminMessageInbox } from './AdminMessages';
 import { formatParkDate, formatActualDate } from './parkDates';
 import StaffArchive from './StaffArchive';
 import StaffTrainingVideo from './StaffTrainingVideo';
-import SpiffoExe from './SpiffoExe';
-const ACCESS_PASSWORD = 'spiffo0000';
+import Spiffo1991 from './Spiffo1991';
+import ReviewModeration from './ReviewModeration';
 function DutyReportForm({ onBack, onReportSent }) {
   const [form, setForm] = useState({
     ranger_name: '',
@@ -537,7 +537,7 @@ function PersonnelDirectory({ onBack }) {
     setError('');
 
     const { data, error: fetchError } = await supabase
-      .from('staff_profiles')
+      .from('spnp_public_staff_directory')
       .select('*')
       .order('last_name', { ascending: true });
 
@@ -625,25 +625,16 @@ function PersonnelDirectory({ onBack }) {
         updated_at: new Date().toISOString(),
       };
 
-      let result;
+      const { error: saveError } = await supabase.rpc('spnp_save_staff_profile', {
+        _owner_id: ownerId,
+        _profile_id: myProfile?.id ?? null,
+        _profile: {
+          ...profileData,
+          profile_id: myProfile?.profile_id || `FILE-${Date.now()}`,
+        },
+      });
 
-      if (myProfile) {
-        result = await supabase
-          .from('staff_profiles')
-          .update(profileData)
-          .eq('id', myProfile.id)
-          .eq('owner_id', ownerId);
-      } else {
-        result = await supabase
-          .from('staff_profiles')
-          .insert([{
-            ...profileData,
-            profile_id: `FILE-${Date.now()}`,
-            owner_id: ownerId,
-          }]);
-      }
-
-      if (result.error) throw result.error;
+      if (saveError) throw saveError;
 
       await loadProfiles();
       setEditing(false);
@@ -1240,6 +1231,7 @@ function ServerError({ onBack }) {
 
 function StaffPortal({ onExit }) {
   const [password, setPassword] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [screen, setScreen] = useState('boot');
   const [error, setError] = useState(false);
   const [activeModule, setActiveModule] = useState(null);
@@ -1274,10 +1266,12 @@ function StaffPortal({ onExit }) {
 
   useEffect(() => () => window.clearInterval(loadingTimer.current), []);
 
-  const handleLogin = (event) => {
+  const handleLogin = async (event) => {
     event.preventDefault();
-    if (password === ACCESS_PASSWORD) {
+    const { data: accepted, error: loginError } = await supabase.rpc('spnp_admin_verify', { _password: password });
+    if (!loginError && accepted === true) {
       setError(false);
+      setAdminPassword(password);
       setPassword('');
       setScreen('loading');
       playSound('login', 0.32);
@@ -1291,6 +1285,7 @@ function StaffPortal({ onExit }) {
         }
       }, 105);
     } else {
+      console.error('SPNP LOGIN ERROR:', loginError);
       setError(true);
       setPassword('');
       playSound('error', 0.3);
@@ -1308,6 +1303,8 @@ function StaffPortal({ onExit }) {
     { number: '08', title: 'ПОЧТА АДМИНИСТРАЦИИ', description: 'Сообщения от посетителей парка', icon: 'messages.png' },
     { number: '09', title: 'АРХИВ СОТРУДНИКОВ', description: 'Личные документы и записи персонала', icon: 'archives.png' },
     { number: '10', title: 'УЧЕБНОЕ ВИДЕО', description: 'Вводный курс для сотрудников', icon: 'training.png' },
+    { number: '11', title: 'ИГРЫ', description: 'Игры, установленные на компьютере', icon: 'folder.png' },
+    { number: '12', title: 'ЦЕНТР УПРАВЛЕНИЯ', description: 'Модерация отзывов, профилей и рекордов', icon: 'equipment.png' },
   ];
   const launch = (module) => {
     if (!module) return;
@@ -1319,7 +1316,7 @@ function StaffPortal({ onExit }) {
   };
 
   const baseIcons = [
-    { label: 'Мой компьютер', icon: 'equipment.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
+    { label: 'Мой компьютер', icon: 'pc.png', action: () => setInfoPopup('КОМПЬЮТЕР SPNP-1993\nСистема администрации национального парка Спиффо. Все служебные приложения находятся на рабочем столе.') },
     { label: 'Отчёт о дежурстве', icon: 'reports.png', module: '01' },
     { label: 'Архив отчётов', icon: 'archives.png', module: '02' },
     { label: 'Смотровые вышки', icon: 'map.png', module: '03' },
@@ -1328,8 +1325,10 @@ function StaffPortal({ onExit }) {
     { label: 'Управление парком', icon: 'equipment.png', module: '06' },
     { label: 'Фотоархив', icon: 'archives.png', module: '07' },
     { label: 'Почта администрации', icon: 'messages.png', module: '08' },
-    { label: 'Архив сотрудников', icon: 'archives.png', module: '09' },
+    { label: '1990x', icon: 'papka.png', module: '09' },
     { label: 'Учебный диск', icon: 'training.png', module: '10' },
+    { label: 'Игры', icon: 'map.png', module: '11' },
+    { label: 'Центр управления', icon: 'sss.png', module: '12' },
     { label: 'Корзина', icon: 'folder.png', action: () => setInfoPopup('КОРЗИНА\nВ корзине нет файлов.') },
   ];
   const desktopIcons = iconOrder || baseIcons;
@@ -1414,7 +1413,7 @@ function StaffPortal({ onExit }) {
         <button className="win95-help-icon" type="button" aria-label="Подсказка" onClick={() => { setHelpOpen((value) => !value); playSound('button', 0.18); }}><span>?</span><small>Справка</small></button>
       </div>}
       {screen === 'loading' && <div className="win95-loading-screen"><img src="/images/mascot/spiffo.png" alt="Спиффо"/><strong>ЗАГРУЗКА РАБОЧЕГО СТОЛА</strong><span>ПОДГОТОВКА СЛУЖЕБНЫХ ПРИЛОЖЕНИЙ...</span><div className="win95-loading-track"><i style={{ width: `${loadingProgress}%` }}/></div><small>{loadingProgress}%</small></div>}
-      {screen === 'desktop' && <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }} onPointerMove={handleDesktopPointerMove} onPointerUp={() => setWindowDrag(null)} onPointerCancel={() => setWindowDrag(null)}>
+      {screen === 'desktop' && <div className="win95-desktop" style={{ backgroundImage: "url('/images/desktop/wallpaper.jpg')" }} onPointerMove={handleDesktopPointerMove} onPointerUp={() => setWindowDrag(null)} onPointerCancel={() => setWindowDrag(null)} onClick={(event) => { if (event.target === event.currentTarget) playSound('click', 0.12); }}>
         <div className="win95-desktop-icons">
           {desktopIcons.map((item) => <button draggable className="win95-desktop-icon" key={item.label} onDragStart={() => setDraggedIcon(item.label)} onDragOver={(event) => event.preventDefault()} onDrop={() => reorderIcon(item.label)} onDragEnd={() => setDraggedIcon(null)} onDoubleClick={() => { if (item.module) launch(modules.find((module) => module.number === item.module)); else { playSound('open', 0.2); item.action?.(); } }} onClick={() => playSound('click', 0.12)}>
             <img src={`/images/desktop/${item.icon}`} alt=""/><span>{item.label}</span>
@@ -1432,7 +1431,19 @@ function StaffPortal({ onExit }) {
               : activeModule.number === '06' ? <ParkControl onBack={() => setActiveModule(null)} />
               : activeModule.number === '07' ? <PhotoArchive onBack={() => setActiveModule(null)} />
               : activeModule.number === '08' ? <AdminMessageInbox onBack={() => setActiveModule(null)} />
-              : activeModule.number === '09' ? <><div style={{ display: gameOpen ? 'none' : 'block' }}><StaffArchive onLaunchGame={() => setGameOpen(true)} /></div>{gameOpen && <SpiffoExe onExit={() => setGameOpen(false)} />}</>
+              : activeModule.number === '09' ? <StaffArchive />
+              : activeModule.number === '10' ? <StaffTrainingVideo onBack={() => setActiveModule(null)} />
+              : activeModule.number === '11' ? (gameOpen ? <Spiffo1991 onExit={() => setGameOpen(false)} /> : <div className="spnp-games-folder">
+                  <div className="terminal-label">C:\\SPNP\\GAMES</div>
+                  <h1>ИГРЫ</h1>
+                  <p>ПАПКА С ИГРАМИ, УСТАНОВЛЕННЫМИ НА ЭТОМ КОМПЬЮТЕРЕ.</p>
+                  <button className="spnp-game-file" onDoubleClick={() => { setGameOpen(true); playSound('open', 0.2); }}>
+                    <span className="spnp-game-file-icon">EXE</span>
+                    <span><strong>SPIF​​FO1991.EXE</strong><small>АРКАДНАЯ ИГРА · 1991 · 148 КБ</small></span>
+                  </button>
+                  <p className="spnp-game-folder-note">ДВОЙНОЙ ЩЕЛЧОК ПО ФАЙЛУ ДЛЯ ЗАПУСКА.</p>
+                </div>)
+              : activeModule.number === '12' ? <ReviewModeration adminPassword={adminPassword} />
               : <StaffTrainingVideo onBack={() => setActiveModule(null)} />}
           </div>
         </div>}

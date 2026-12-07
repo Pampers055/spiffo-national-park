@@ -1381,3 +1381,34 @@
 }
 .win95-help-popover{position:fixed;right:7vw;top:calc(50% + 54px)}
 @media(max-width:720px){.win95-help-popover{position:fixed;right:6px;top:calc(50% + 50px);bottom:auto}}
+
+
+/* Games folder inside the SPNP Windows 95 desktop */
+.spnp-games-folder{min-height:320px;padding:18px;background:#d4d0c8;color:#171717;font-family:Tahoma,Arial,sans-serif}
+.spnp-games-folder h1{margin:18px 0 8px;font-size:23px;color:#172d56}
+.spnp-games-folder>p{font-size:11px;color:#444}
+.spnp-game-file{display:flex;align-items:center;gap:12px;width:100%;margin-top:22px;padding:12px;background:#e8e5dc;border:1px solid #888;text-align:left;color:#111;cursor:pointer}
+.spnp-game-file:hover{background:#dce7f5}
+.spnp-game-file-icon{display:grid;place-items:center;width:42px;height:42px;background:#263d65;color:#fff;font:bold 11px monospace;border:2px outset #fff}
+.spnp-game-file>span:nth-child(2){display:flex;flex-direction:column;gap:5px;flex:1}
+.spnp-game-file strong{font-size:12px}
+.spnp-game-file small{font-size:10px;color:#555}
+.spnp-game-file-action{padding:5px 9px;border:2px outset #fff;background:#c0c0c0;font-size:10px;font-weight:bold}
+.spnp-game-folder-note{margin-top:18px!important;color:#666!important;font-size:9px!important}
+
+.spnp-moderation-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0;padding-bottom:9px;border-bottom:1px solid #999}
+.spnp-moderation-tabs button,.spnp-moderation-actions button{padding:7px 10px;border:2px outset #fff;background:#c0c0c0;color:#171717;font: bold 10px Tahoma,Arial,sans-serif;cursor:pointer}
+.spnp-moderation-tabs button.is-active{background:#1b3970;color:#fff;border-style:inset}
+.spnp-moderation-tabs .spnp-moderation-refresh{margin-left:auto}
+.spnp-moderation-list{display:grid;gap:9px}
+.spnp-moderation-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px;background:#eee;border:1px solid #aaa}
+.spnp-moderation-row-main{min-width:0;flex:1}
+.spnp-moderation-row-main strong,.spnp-moderation-row-main span{display:block}
+.spnp-moderation-row-main strong{font-size:13px}
+.spnp-moderation-row-main span{margin-top:4px;color:#555;font-size:10px}
+.spnp-moderation-row-main p{margin:8px 0 0;white-space:pre-wrap;font-size:12px;line-height:1.45}
+.spnp-moderation-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.spnp-moderation-actions button.is-danger{color:#8b1717}
+.spnp-moderation-actions button:disabled{opacity:.5;cursor:wait}
+.spnp-moderation-notice{margin:8px 0;padding:8px;background:#e2efd9;border:1px solid #91aa7c;color:#27471d;font-size:11px}
+@media(max-width:650px){.spnp-moderation-row{display:block}.spnp-moderation-actions{justify-content:flex-start;margin-top:10px}.spnp-moderation-tabs .spnp-moderation-refresh{margin-left:0}}

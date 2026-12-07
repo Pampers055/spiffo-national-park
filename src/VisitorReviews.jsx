@@ -31,6 +31,7 @@ function VisitorReviews() {
     const { data, error } = await supabase
       .from('visitor_reviews')
       .select('*')
+      .eq('status', 'published')
       .order('created_at', { ascending: false });
 
 
@@ -95,6 +96,7 @@ function VisitorReviews() {
         rating,
         review: cleanReview,
         avatar: randomAvatar,
+        status: 'pending',
       });
 
 
@@ -276,7 +278,7 @@ function VisitorReviews() {
 
               {success && (
                 <p className="review-success">
-                  Спасибо! Ваш отзыв успешно добавлен.
+                  Спасибо! Отзыв отправлен на модерацию. Он появится после проверки.
                 </p>
               )}
 
