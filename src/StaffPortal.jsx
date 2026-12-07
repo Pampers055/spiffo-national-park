@@ -494,6 +494,8 @@ function ReportArchive({ onBack }) {
 
 
 function PersonnelDirectory({ onBack }) {
+  console.log('PERSONNEL DIRECTORY COMPONENT LOADED');
+
   const [profiles, setProfiles] = useState([]);
   const [myProfile, setMyProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -574,6 +576,10 @@ function PersonnelDirectory({ onBack }) {
     setLoading(false);
   }
 };
+useEffect(() => {
+  console.log('PERSONNEL USE EFFECT STARTED');
+  loadProfiles();
+}, []);
 
 
 
