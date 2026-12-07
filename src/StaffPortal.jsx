@@ -495,6 +495,7 @@ function ReportArchive({ onBack }) {
 
 function PersonnelDirectory({ onBack }) {
   const [profiles, setProfiles] = useState([]);
+  const [myProfile, setMyProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -528,32 +529,44 @@ function PersonnelDirectory({ onBack }) {
 
   const [form, setForm] = useState(emptyForm);
 
-  const myProfile = profiles.find(
-    (profile) => profile.owner_id === ownerId
-  );
 
   const loadProfiles = async () => {
-    setLoading(true);
-    setError('');
+  setLoading(true);
+  setError('');
 
-    const { data, error: fetchError } = await supabase
+  const [
+    { data: directoryData, error: directoryError },
+    { data: ownProfileData, error: ownProfileError }
+  ] = await Promise.all([
+    supabase
       .from('spnp_public_staff_directory')
       .select('*')
-      .order('last_name', { ascending: true });
+      .order('last_name', { ascending: true }),
 
-    if (fetchError) {
-      setError('Не удалось загрузить данные. Проверьте подключение к базе данных.');
-      setLoading(false);
-      return;
-    }
+    supabase.rpc('spnp_get_my_staff_profile', {
+      _owner_id: ownerId
+    })
+  ]);
 
-    setProfiles(data || []);
+  if (directoryError || ownProfileError) {
+    console.error('DIRECTORY ERROR:', directoryError);
+    console.error('MY PROFILE ERROR:', ownProfileError);
+
+    setError(
+      'Не удалось проверить личное дело. Попробуйте обновить каталог.'
+    );
+
     setLoading(false);
-  };
+    return false;
+  }
 
-  useEffect(() => {
-    loadProfiles();
-  }, []);
+  setProfiles(directoryData || []);
+  setMyProfile(ownProfileData || null);
+
+  setLoading(false);
+  return true;
+};
+
 
   const updateField = (event) => {
     const { name, value } = event.target;
@@ -660,6 +673,35 @@ function PersonnelDirectory({ onBack }) {
       </div>
     );
   }
+if (error && !editing) {
+  return (
+    <div className="terminal-module personnel-module">
+      <div className="terminal-label">
+        СЛУЖЕБНЫЙ ТЕРМИНАЛ / ОШИБКА
+      </div>
+
+      <h1>НЕ УДАЛОСЬ ПРОВЕРИТЬ ЛИЧНОЕ ДЕЛО</h1>
+
+      <div className="access-denied">
+        {error}
+      </div>
+
+      <button
+        className="terminal-submit"
+        onClick={loadProfiles}
+      >
+        ↻ ПОВТОРИТЬ ПРОВЕРКУ
+      </button>
+
+      <button
+        className="report-back-button"
+        onClick={onBack}
+      >
+        ← ВЕРНУТЬСЯ НА РАБОЧИЙ СТОЛ
+      </button>
+    </div>
+  );
+}
 
   // First access: the player must create their own profile.
   if (!myProfile && !editing) {

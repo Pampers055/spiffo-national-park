@@ -335,7 +335,7 @@ function App() {
                 </button>)}
               </div>
             </section>
-
+s
             <section className="forest-photo">
               <img src={`${A}/forest/forest-01.jpg`} alt="Лесная тропа в парке" />
               <p>«В лесу всегда найдётся что-то новое» — Спиффо</p>
