@@ -530,42 +530,51 @@ function PersonnelDirectory({ onBack }) {
   const [form, setForm] = useState(emptyForm);
 
 
-  const loadProfiles = async () => {
+ const loadProfiles = async () => {
   setLoading(true);
   setError('');
 
-  const [
-    { data: directoryData, error: directoryError },
-    { data: ownProfileData, error: ownProfileError }
-  ] = await Promise.all([
-    supabase
-      .from('spnp_public_staff_directory')
-      .select('*')
-      .order('last_name', { ascending: true }),
+  try {
+    console.log('SPNP: начинаем загрузку каталога');
 
-    supabase.rpc('spnp_get_my_staff_profile', {
-      _owner_id: ownerId
-    })
-  ]);
+    const { data: directoryData, error: directoryError } =
+      await supabase
+        .from('spnp_public_staff_directory')
+        .select('*')
+        .order('last_name', { ascending: true });
 
-  if (directoryError || ownProfileError) {
-    console.error('DIRECTORY ERROR:', directoryError);
-    console.error('MY PROFILE ERROR:', ownProfileError);
+    if (directoryError) {
+      throw directoryError;
+    }
+
+    console.log('SPNP: публичный каталог загружен');
+
+    const { data: ownProfileData, error: ownProfileError } =
+      await supabase.rpc('spnp_get_my_staff_profile', {
+        _owner_id: ownerId
+      });
+
+    if (ownProfileError) {
+      throw ownProfileError;
+    }
+
+    console.log('SPNP: личное дело проверено', ownProfileData);
+
+    setProfiles(directoryData || []);
+    setMyProfile(ownProfileData || null);
+
+  } catch (err) {
+    console.error('SPNP PROFILE LOADING ERROR:', err);
 
     setError(
-      'Не удалось проверить личное дело. Попробуйте обновить каталог.'
+      err.message || 'Ошибка подключения к базе сотрудников.'
     );
 
+  } finally {
     setLoading(false);
-    return false;
   }
-
-  setProfiles(directoryData || []);
-  setMyProfile(ownProfileData || null);
-
-  setLoading(false);
-  return true;
 };
+
 
 
   const updateField = (event) => {
