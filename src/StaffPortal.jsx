@@ -593,7 +593,7 @@ useEffect(() => {
   };
 
   const startEditing = (profile = null) => {
-    if (profile && profile.owner_id !== ownerId) return;
+  if (profile && (!myProfile || profile.id !== myProfile.id)) return;
 
     if (profile) {
       setForm({
@@ -946,7 +946,9 @@ if (error && !editing) {
 
   // Viewing an employee record.
   if (selectedProfile) {
-    const isOwner = selectedProfile.owner_id === ownerId;
+    const isOwner = Boolean(
+  myProfile && selectedProfile.id === myProfile.id
+);
 
     return (
       <div className="terminal-module personnel-module">
@@ -1055,7 +1057,9 @@ if (error && !editing) {
           <button
             className="personnel-employee-card"
             key={profile.id}
-            onClick={() => setSelectedProfile(profile)}
+            onClick={() => setSelectedProfile(
+  profile.id === myProfile?.id ? myProfile : profile
+)}
           >
             {profile.photo_url ? (
               <img src={profile.photo_url} alt="" />
@@ -1069,9 +1073,9 @@ if (error && !editing) {
               <small>{profile.employee_id}</small>
             </div>
 
-            {profile.owner_id === ownerId && (
-              <span className="personnel-own-tag">МОЁ ДЕЛО</span>
-            )}
+            {profile.id === myProfile?.id && (
+  <span className="personnel-own-tag">МОЁ ДЕЛО</span>
+)}
           </button>
         ))}
       </div>
